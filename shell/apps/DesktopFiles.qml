@@ -173,9 +173,9 @@ RowLayout {
                 id: listing
                 anchors.fill: parent
                 anchors.margins: 10
-                readonly property int columns: Math.max(1, Math.floor(width / 122))
+                readonly property int columns: Math.max(1, Math.floor(width / 144))
                 cellWidth: Math.floor(width / columns)
-                cellHeight: 108
+                cellHeight: 132
                 boundsBehavior: Flickable.StopAtBounds
                 activeFocusOnTab: true
                 clip: true
@@ -193,7 +193,7 @@ RowLayout {
                     required property bool fileIsDir
                     width: listing.cellWidth
                     height: listing.cellHeight
-                    topPadding: 9
+                    topPadding: 12
                     leftPadding: 7
                     rightPadding: 7
                     focusPolicy: Qt.ClickFocus
@@ -206,12 +206,22 @@ RowLayout {
                         radius: 12
                         color: entry.hovered || (entry.GridView.isCurrentItem && listing.activeFocus)
                             ? Tahow.Theme.alpha(root.tones.highlight, 0.14) : "transparent"
+                        Behavior on color {
+                            enabled: !Tahow.Theme.reduced
+                            ColorAnimation { duration: 240; easing.type: Easing.OutQuart }
+                        }
                     }
                     contentItem: Column {
                         spacing: 7
                         Tahow.AppIcon {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            size: 46
+                            size: entry.fileIsDir ? 72 : 64
+                            obsidianArtwork: Qt.resolvedUrl(entry.fileIsDir ? "icons/folder-obsidian.svg" : "icons/document-obsidian.svg")
+                            scale: entry.down ? 0.96 : entry.hovered ? 1.045 : 1
+                            Behavior on scale {
+                                enabled: !Tahow.Theme.reduced
+                                NumberAnimation { duration: 240; easing.type: Easing.OutQuart }
+                            }
                             fallbackColor: entry.fileIsDir ? root.tones.highlight : root.tones.placeholderText
                             fallback: entry.fileIsDir ? "folder" : "draft"
                             styleEnabled: true

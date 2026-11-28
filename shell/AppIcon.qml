@@ -6,6 +6,7 @@ import Quickshell.Widgets
 Item {
     id: root
     property string source: ""
+    property url obsidianArtwork: ""
     property string fallback: "notifications"
     property color fallbackColor: Theme.accent
     property color styleInk: Theme.fg
@@ -45,8 +46,20 @@ Item {
                     : root.obsidian ? "#090909" : root.style === "dark" ? "#1a1f28" : Qt.darker(root.fallbackColor, 1.15)
             }
         }
+        Image {
+            id: artwork
+            anchors.centerIn: parent
+            width: root.size * 0.83
+            height: width
+            source: root.obsidian ? root.obsidianArtwork : ""
+            visible: status === Image.Ready
+            fillMode: Image.PreserveAspectFit
+            sourceSize.width: width * 2
+            sourceSize.height: height * 2
+        }
         Icon {
             anchors.centerIn: parent
+            visible: !artwork.visible
             text: root.fallback
             fill: 1
             size: root.size * 0.55
