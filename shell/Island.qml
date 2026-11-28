@@ -1,6 +1,8 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Controls
+import QtQuick.Window
 import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
@@ -10,23 +12,32 @@ import "lib/control-center.js" as ControlCenter
 // The morphing island. Picks a mode, springs to its size, crossfades pages.
 Item {
     id: root
-    objectName: "tahow-island"
+    objectName: previewing ? "tahow-island-preview" : "tahow-island"
     required property string screenName
+
+    property string previewMode: ""
+    property string previewClock: ""
+    property var previewMotion: null
+    property var previewNotification: null
+    readonly property bool previewing: previewMode !== ""
+    readonly property var sizeMotion: previewMotion || Config.island
+    readonly property string activityClock: previewClock || Config.island.activityClock
 
     readonly property real compactPadding: Math.max(12,Math.min(28,Config.island.compactPadding))
     readonly property bool compositorReady: surface.compositorReady
     function layoutDump() { return { mode: mode, leftPadding: idleRow.x, rightPadding: width - idleRow.x - idleRow.width, width: width, liquidReady: surface.liquidReady, liquidMix: surface.liquidMix, material: surface.materialState() }; }
     Connections { target: Hub; function onDismissed() { root.peek = false; } }
-    readonly property bool focusedHere: !Host.focusedOutput || Host.focusedOutput === screenName
-    readonly property bool isExpanded: Hub.expanded && Hub.expandedScreen === screenName
-    readonly property bool isLauncher: Hub.launcherOpen && Hub.launcherScreen === screenName
+    readonly property bool focusedHere: !previewing && (!Host.focusedOutput || Host.focusedOutput === screenName)
+    readonly property bool isExpanded: !previewing && Hub.expanded && Hub.expandedScreen === screenName
+    readonly property bool isLauncher: !previewing && Hub.launcherOpen && Hub.launcherScreen === screenName
     property bool peek: false
 
     readonly property string primary: Hub.activities.length > 0 ? Hub.activities[0] : ""
     readonly property string secondary: Config.island.splitActivities && Hub.activities.length > 1 ? Hub.activities[1] : ""
-    readonly property var notif: Config.island.notifStyle === "island" && focusedHere && Notifs.popups.length > 0 ? Notifs.popups[0] : null
+    readonly property var notif: previewing ? previewNotification : Config.island.notifStyle === "island" && focusedHere && Notifs.popups.length > 0 ? Notifs.popups[0] : null
 
     readonly property string mode: {
+        if (previewing) return previewMode;
         if (isLauncher) return "launcher";
         if (isExpanded) return "expanded";
         if (focusedHere && Hub.event !== "") return Hub.event;      // osd | workspace | device
@@ -42,8 +53,8 @@ Item {
     readonly property bool activityCompact: compact && mode !== "idle"
     // Transient pills and notifications have no hover preview to prepare.
     readonly property bool canPeek: compact || mode.endsWith("Peek")
-    readonly property bool clockSplit: Config.island.activityClock === "split" && activityCompact
-    readonly property bool inlineClock: Config.island.activityClock === "inline"
+    readonly property bool clockSplit: root.activityClock === "split" && activityCompact
+    readonly property bool inlineClock: root.activityClock === "inline"
 
     //                       home media controls timer
     readonly property var tabHeights: [Theme.obsidian ? 366 : 404, 312, pinnedAndUnpinnedControls ? 528 : 430, 300]
@@ -77,12 +88,13 @@ Item {
 
     width: target.width
     height: target.height
-    ResizeTransition on width {}
-    ResizeTransition on height {}
+    MotionTransition on width { options: root.sizeMotion }
+    MotionTransition on height { options: root.sizeMotion }
 
     // ── Hover peek with intent delay ──
     HoverHandler {
         id: hover
+        enabled: !root.previewing
         onHoveredChanged: {
             if (Host.captureCount > 0) return;
             peekTimer.restart();
@@ -138,6 +150,8 @@ Item {
 
     Glass {
         id: surface
+        useCompositor: !root.previewing
+        texture: root.previewing ? null : Host.backdrops[Screen.name] || null
         anchors.fill: parent
         radius: root.isExpanded ? (root.compactObsidianHome ? 62 : 36) : root.isLauncher ? 28 : root.height >= 60 ? 32 : root.height / 2
         shadow: !compositorReady
@@ -150,7 +164,7 @@ Item {
     // Whole-island gestures
     MouseArea {
         anchors.fill: parent
-        enabled: !root.isExpanded && !root.isLauncher
+        enabled: !root.previewing && !root.isExpanded && !root.isLauncher
         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
         cursorShape: Qt.PointingHandCursor
         onClicked: m => {
@@ -178,9 +192,10 @@ Item {
         enabled: shown
         layer.enabled: false
         Behavior on opacity {
+            enabled: root.previewMotion ? root.previewMotion.motion !== "reduced" : !Theme.reduced
             SequentialAnimation {
-                PauseAnimation { duration: page.shown && !Theme.reduced ? 70 : 0 }
-                NumberAnimation { duration: page.shown ? 280 : 150; easing.type: Config.island.easing }
+                PauseAnimation { duration: page.shown ? 70 : 0 }
+                NumberAnimation { duration: root.previewMotion ? (page.shown ? root.previewMotion.mediumDuration : root.previewMotion.fastDuration) : (page.shown ? Theme.med : Theme.fast); easing.type: root.sizeMotion.easing }
             }
         }
     }
@@ -205,8 +220,8 @@ Item {
         width: size; height: size; radius: size / 2
         color: tinted ? Theme.alpha(tint, rbMa.containsMouse ? 0.32 : 0.22) : (rbMa.containsMouse ? Theme.fill3 : Theme.fill2)
         scale: rbMa.pressed ? 0.88 : 1
-        Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutBack; easing.overshoot: 2.5 } }
-        Behavior on color { ColorAnimation { duration: 150 } }
+        MotionTransition on scale {}
+        Behavior on color { enabled: !Theme.reduced; ColorAnimation { duration: 150 } }
         Icon { anchors.centerIn: parent; text: rb.icon; size: rb.size * 0.5; fill: 1; color: rb.tinted ? rb.tint : Theme.fg }
         MouseArea { id: rbMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: rb.clicked() }
     }
@@ -221,7 +236,7 @@ Item {
         enabled: current
         transform: Translate {
             x: tp.current ? 0 : (tp.index < Hub.tab ? -40 : 40)
-            Behavior on x { NumberAnimation { duration: Theme.reduced ? 1 : 440; easing.type: Config.island.easing } }
+            MotionTransition on x {}
         }
         Behavior on opacity { NumberAnimation { duration: Theme.reduced ? 1 : 260; easing.type: Config.island.easing } }
     }
@@ -252,13 +267,7 @@ Item {
                     size: 13.5
                     weight: Font.DemiBold
                 }
-                Row {
-                    visible: Config.island.showPrivacy && (Hub.micInUse || Hub.camInUse)
-                    spacing: 4
-                    anchors.verticalCenter: parent.verticalCenter
-                    Rectangle { visible: Hub.micInUse; width: 7; height: 7; radius: 3.5; color: Theme.orange }
-                    Rectangle { visible: Hub.camInUse; width: 7; height: 7; radius: 3.5; color: Theme.green }
-                }
+                PrivacyIndicators { anchors.verticalCenter: parent.verticalCenter }
                 Icon { visible: Notifs.dnd; text: "bedtime"; size: 15; fill: 1; color: Theme.indigo; anchors.verticalCenter: parent.verticalCenter }
                 Icon { visible: Hub.caffeine; text: "coffee"; size: 15; fill: 1; color: Theme.orange; anchors.verticalCenter: parent.verticalCenter }
                 Row {
@@ -353,7 +362,7 @@ Item {
                 anchors.right: inlineTime.visible ? inlineTime.left : miniViz.left
                 anchors.rightMargin: 10
                 anchors.verticalCenter: parent.verticalCenter
-                text: Hub.player ? (Hub.player.trackTitle || Hub.player.identity) : ""
+                text: Hub.player ? (Hub.player.trackTitle || Hub.player.identity) : root.previewing ? I18n.tr("Preview") : ""
                 size: 12.5
                 weight: Font.DemiBold
                 color: Hub.playing ? Theme.fg : Theme.fg2
@@ -397,7 +406,7 @@ Item {
                 width: 62; height: 62; radius: 15
                 source: Hub.artUrl
                 scale: Hub.playing ? 1 : 0.9
-                Behavior on scale { NumberAnimation { duration: 400; easing.type: Easing.OutBack } }
+                MotionTransition on scale {}
             }
             Column {
                 anchors.left: peekArt.right
@@ -586,7 +595,7 @@ Item {
                 fill: 1
                 color: Hub.eventTinted ? Hub.eventColor : Theme.fg
                 scale: root.mode === "osd" ? 1 : 0.6
-                Behavior on scale { NumberAnimation { duration: 420; easing.type: Easing.OutBack; easing.overshoot: 2.5 } }
+                MotionTransition on scale {}
             }
             SliderBar {
                 visible: Hub.eventValue >= 0
@@ -682,8 +691,8 @@ Item {
                             width: active ? 24 : 7
                             radius: 3.5
                             color: active ? Theme.accent : occupied ? Theme.fg2 : Theme.fg3
-                            Behavior on width { SpringAnimation { spring: 5; damping: 0.38 } }
-                            Behavior on color { ColorAnimation { duration: 200 } }
+                            MotionTransition on width {}
+                            Behavior on color { enabled: !Theme.reduced; ColorAnimation { duration: 200 } }
                         }
                     }
                 }
@@ -727,7 +736,7 @@ Item {
                 anchors.fill: parent
                 opacity: Hub.tab === 1 && Hub.artUrl !== "" ? (Theme.dark ? 0.5 : 0.35) : 0
                 visible: opacity > 0.01
-                Behavior on opacity { NumberAnimation { duration: 500 } }
+                Behavior on opacity { enabled: !Theme.reduced; NumberAnimation { duration: 500 } }
                 Image {
                     id: bgArt
                     anchors.fill: parent
@@ -835,6 +844,11 @@ Item {
         }
     }
 
+    PrivacyIndicators {
+        anchors { top: parent.top; right: parent.right; topMargin: root.height > 50 ? 9 : 5; rightMargin: 18 }
+        enabled: root.mode !== "idle" && !root.clockSplit
+    }
+
     // ═══════════ CLOCK BUBBLE (time stays visible while music/timers run) ═══════════
     readonly property real surfaceRadius: surface.r
     property alias clockBubble: clockItem
@@ -849,12 +863,12 @@ Item {
         scale: shown ? 1 : 0.4
         opacity: shown ? 1 : 0
         visible: opacity > 0.01
-        Behavior on x { SpringAnimation { spring: Theme.spring; damping: Theme.damping } }
-        Behavior on scale { SpringAnimation { spring: Theme.spring; damping: Theme.damping + 0.1 } }
-        Behavior on opacity { NumberAnimation { duration: 220 } }
-        ResizeTransition on width {}
+        MotionTransition on x {}
+        MotionTransition on scale {}
+        Behavior on opacity { enabled: !Theme.reduced; NumberAnimation { duration: 220 } }
+        MotionTransition on width {}
 
-        Glass { anchors.fill: parent; radius: 19; shadowBlur: 18; shadowY: 4 }
+        Glass { anchors.fill: parent; radius: 19; shadowBlur: 18; shadowY: 4; useCompositor: !root.previewing; texture: root.previewing ? null : Host.backdrops[Screen.name] || null }
         Row {
             id: clockRow
             anchors.centerIn: parent
@@ -865,12 +879,7 @@ Item {
                 size: 13.5
                 weight: Font.DemiBold
             }
-            Rectangle {
-                visible: Config.island.showPrivacy && (Hub.micInUse || Hub.camInUse)
-                anchors.verticalCenter: parent.verticalCenter
-                width: 7; height: 7; radius: 3.5
-                color: Hub.camInUse ? Theme.green : Theme.orange
-            }
+            PrivacyIndicators { anchors.verticalCenter: parent.verticalCenter }
             Row {
                 visible: Hub.hasBattery && Config.island.showBattery
                 spacing: 2
@@ -901,9 +910,9 @@ Item {
         scale: shown ? 1 : 0.4
         opacity: shown ? 1 : 0
         visible: opacity > 0.01
-        Behavior on x { SpringAnimation { spring: Theme.spring; damping: Theme.damping } }
-        Behavior on scale { SpringAnimation { spring: Theme.spring; damping: Theme.damping + 0.1 } }
-        Behavior on opacity { NumberAnimation { duration: 220 } }
+        MotionTransition on x {}
+        MotionTransition on scale {}
+        Behavior on opacity { enabled: !Theme.reduced; NumberAnimation { duration: 220 } }
 
         Glass {
             anchors.fill: parent

@@ -3,6 +3,10 @@ set -eu
 
 home_folder=$1
 desktop_profile=$2
+if [ -f /usr/share/tahow/nautilus ] && command -v nautilus >/dev/null 2>&1; then
+    exec nautilus --new-window "$home_folder"
+fi
+
 handler=$(xdg-mime query default inode/directory 2>/dev/null || true)
 case "$handler" in
     ''|org.kde.dolphin.desktop)

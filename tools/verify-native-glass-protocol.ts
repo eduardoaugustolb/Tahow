@@ -19,5 +19,8 @@ try{
  stats=await query({op:'stats'});if(stats.regions!==0)throw new Error('removed regions retained');
  send({...region,width:-1});send({...region,target:'unsupported'});socket.write('{invalid json}\n');
  stats=await query({op:'stats'});if(stats.regions!==0)throw new Error('invalid regions accepted');
+ const files={...region,target:'tahow-files',surfaceLocal:true};
+ send(files);send({...files,surfaceID:-1});send({...files,surfaceID:2**32});send({...files,surfaceID:1,surfaceLocal:false});
+ stats=await query({op:'stats'});if(stats.regions!==0)throw new Error('invalid Nautilus surface accepted');
  console.log('NATIVE_PROTOCOL_OK updates=2000 maxRegions=32 retainedAfterRemove=0');
 }finally{socket.destroy();}

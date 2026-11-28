@@ -21,8 +21,8 @@ Rectangle {
     border.width: 1
     border.color: Theme.obsidian ? "#685b5d63" : Theme.glass ? Qt.rgba(1, 1, 1, Theme.dark ? 0.09 : 0.42) : "transparent"
     scale: hoverable && ma.pressed ? 0.97 : 1
-    Behavior on color { ColorAnimation { duration: 160 } }
-    Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutBack; easing.overshoot: 2 } }
+    Behavior on color { enabled: !Theme.reduced; ColorAnimation { duration: 160 } }
+    MotionTransition on scale {}
 
     MouseArea {
         id: ma

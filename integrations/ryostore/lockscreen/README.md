@@ -6,17 +6,19 @@ The boot login runs in SDDM's plain Qt engine, with no session wallpaper socket
 or access to your home. `Main.qml` reads `config.background` there. Session-only
 Quickshell imports stay in `LiveData.qml`; the translation singleton is plain Qt.
 
-To opt into the boot integration, run from the Tahow checkout:
+Install and update configure the boot theme when SDDM is the selected systemd
+display manager. To configure it separately, run from the Tahow checkout:
 
 ```sh
-sudo bun tools/install-login.ts --user YOUR_LOGIN
+./install.sh --login-screen
 ```
 
 This installs the theme as `/usr/share/sddm/themes/tahoe-shell`, selects it in
 `/etc/sddm.conf.d/zz-tahow.conf`, and provisions
 `/var/lib/tahow/wallpapers/<uid>` for the specified user. It backs up a previous
-Tahow theme/selection and never restarts SDDM. This is an explicit system install,
-separate from installing the session companion through Ryostore.
+Tahow theme/selection. The theme takes effect the next time SDDM starts. The
+default shell installation deploys Tahow's built-in session lock. Ryoku hosts
+can use the qylock companion through Ryostore.
 
 In Tahow Settings → Lockscreen, upload a PNG, JPEG, WebP or BMP, or enable
 **Follow Ryoku wallpaper** (on by default). Requires Bun and ImageMagick's

@@ -7,7 +7,7 @@ import Qt.labs.folderlistmodel
 
 RowLayout {
     id: root
-    spacing: 12
+    spacing: 14
 
     readonly property url home: StandardPaths.writableLocation(StandardPaths.HomeLocation)
     readonly property Tahow.SettingsControls.Colors tones: Tahow.SettingsControls.Colors {}
@@ -18,13 +18,21 @@ RowLayout {
     readonly property int entryCount: folders.count
     property url folder: home
     property bool openFailed: false
+    property var history: []
+    property int historyIndex: -1
 
     function navigate(url) {
         openFailed = false;
+        if (historyIndex < 0 || history[historyIndex].toString() !== url.toString()) {
+            history = history.slice(0, historyIndex + 1).concat([url]);
+            historyIndex = history.length - 1;
+        }
         folder = url;
         listing.currentIndex = 0;
         listing.positionViewAtBeginning();
     }
+
+    Component.onCompleted: navigate(home)
 
     FolderListModel {
         id: folders
@@ -36,16 +44,29 @@ RowLayout {
 
     Rectangle {
         Layout.fillHeight: true
-        Layout.preferredWidth: 138
-        radius: 12
-        color: root.tones.base
+        Layout.preferredWidth: 180
+        Layout.margins: 10
+        Layout.rightMargin: 0
+        radius: 18
+        color: Tahow.Theme.alpha(root.tones.highlight, 0.09)
+        border.color: Tahow.Theme.alpha(root.tones.mid, 0.42)
 
         Column {
             anchors.top: parent.top
             anchors.left: parent.left
             anchors.right: parent.right
-            anchors.margins: 5
+            anchors.margins: 10
             spacing: 2
+
+            Basic.Label {
+                text: Tahow.I18n.tr("Favorites")
+                leftPadding: 10
+                bottomPadding: 4
+                color: root.tones.placeholderText
+                font.family: Tahow.Theme.font
+                font.pixelSize: 12
+                font.weight: Font.DemiBold
+            }
 
             Repeater {
                 model: [
@@ -72,25 +93,52 @@ RowLayout {
     ColumnLayout {
         Layout.fillWidth: true
         Layout.fillHeight: true
+        Layout.margins: 10
+        Layout.leftMargin: 0
         spacing: 8
 
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
 
-            Basic.Label {
-                Layout.fillWidth: true
-                text: decodeURIComponent(root.folder.toString().replace(/^file:\/\//, ""))
-                color: root.tones.placeholderText
-                font.family: Tahow.Theme.font
-                font.pixelSize: 13
-                elide: Text.ElideMiddle
+            Tahow.SettingsControls.Button {
+                text: "‹"
+                Accessible.name: Tahow.I18n.tr("Back")
+                enabled: root.historyIndex > 0
+                onClicked: { root.historyIndex--; root.folder = root.history[root.historyIndex]; listing.positionViewAtBeginning(); }
             }
-
+            Tahow.SettingsControls.Button {
+                text: "›"
+                Accessible.name: Tahow.I18n.tr("Forward")
+                enabled: root.historyIndex + 1 < root.history.length
+                onClicked: { root.historyIndex++; root.folder = root.history[root.historyIndex]; listing.positionViewAtBeginning(); }
+            }
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 38
+                radius: 10
+                color: "transparent"
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 12
+                    anchors.rightMargin: 12
+                    Tahow.Icon { text: "folder"; size: 16; color: root.tones.placeholderText }
+                    Basic.Label {
+                        Layout.fillWidth: true
+                        text: root.folder.toString() === root.home.toString() ? Tahow.I18n.tr("Home")
+                            : decodeURIComponent(root.folder.toString().replace(/\/+$/, "").split("/").pop()) || "/"
+                        textFormat: Text.PlainText
+                        color: root.tones.windowText
+                        font.family: Tahow.Theme.font
+                        font.pixelSize: 17
+                        font.weight: Font.DemiBold
+                        elide: Text.ElideMiddle
+                    }
+                }
+            }
             Tahow.SettingsControls.Button {
                 text: Tahow.I18n.tr("Parent folder")
-                enabled: root.parentFolder.toString() !== ""
-                    && root.parentFolder.toString() !== root.folder.toString()
+                enabled: root.parentFolder.toString() !== "" && root.parentFolder.toString() !== root.folder.toString()
                 onClicked: root.navigate(root.parentFolder)
             }
         }
@@ -98,39 +146,73 @@ RowLayout {
         Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            radius: 12
-            color: root.tones.base
+            radius: 14
+            color: Tahow.Theme.alpha(root.tones.mid, 0.11)
 
-            ListView {
+            GridView {
                 id: listing
                 anchors.fill: parent
-                anchors.margins: 5
+                anchors.margins: 12
+                cellWidth: 114
+                cellHeight: 104
                 boundsBehavior: Flickable.StopAtBounds
                 activeFocusOnTab: true
                 clip: true
                 model: folders
                 Keys.onReturnPressed: currentItem?.open()
                 Keys.onEnterPressed: currentItem?.open()
+                Keys.onSpacePressed: currentItem?.preview()
                 Basic.ScrollBar.vertical: Basic.ScrollBar {}
 
-                delegate: FileRow {
+                delegate: Basic.ItemDelegate {
                     id: entry
+                    required property int index
                     required property string fileName
                     required property url fileUrl
                     required property bool fileIsDir
-                    text: fileName
-                    width: listing.width
-                    iconName: fileIsDir ? "folder" : "description"
-                    selected: ListView.isCurrentItem && listing.activeFocus
+                    width: listing.cellWidth
+                    height: listing.cellHeight
                     focusPolicy: Qt.ClickFocus
-                    rightPadding: 18
+                    Accessible.name: fileName
+                    Accessible.onPressAction: open()
+                    background: Rectangle {
+                        radius: 12
+                        color: entry.hovered || (entry.GridView.isCurrentItem && listing.activeFocus)
+                            ? Tahow.Theme.alpha(root.tones.highlight, 0.14) : "transparent"
+                    }
+                    contentItem: Column {
+                        spacing: 6
+                        Tahow.AppIcon {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            size: 54
+                            fallbackColor: entry.fileIsDir ? root.tones.highlight : root.tones.placeholderText
+                            fallback: entry.fileIsDir ? "folder" : "description"
+                            styleEnabled: true
+                        }
+                        Basic.Label {
+                            width: parent.width
+                            text: entry.fileName
+                            textFormat: Text.PlainText
+                            color: root.tones.windowText
+                            font.family: Tahow.Theme.font
+                            horizontalAlignment: Text.AlignHCenter
+                            elide: Text.ElideMiddle
+                        }
+                    }
 
                     function open() {
                         if (fileIsDir) root.navigate(fileUrl);
                         else root.openFailed = !Qt.openUrlExternally(fileUrl);
                     }
 
-                    onClicked: open()
+                    function preview() {
+                        if (!fileIsDir) look.show(fileUrl, fileName);
+                    }
+                    onClicked: {
+                        listing.currentIndex = index;
+                        listing.forceActiveFocus();
+                    }
+                    onDoubleClicked: open()
                 }
             }
 
@@ -150,6 +232,15 @@ RowLayout {
             color: root.tones.windowText
             font.family: Tahow.Theme.font
         }
+    }
+
+    Tahow.QuickLook {
+        id: look
+        onOpenFile: {
+            root.openFailed = !Qt.openUrlExternally(fileUrl);
+            close();
+        }
+        onClosed: listing.forceActiveFocus()
     }
 
     component FileRow: Basic.ItemDelegate {

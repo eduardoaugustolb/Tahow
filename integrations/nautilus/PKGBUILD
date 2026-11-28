@@ -1,0 +1,41 @@
+pkgname=nautilus
+pkgver=51.1
+pkgrel=900.4
+pkgdesc='GNOME Files with Tahow Liquid Glass and appearance'
+arch=('x86_64' 'x86_64_v3' 'x86_64_v4' 'aarch64')
+url='https://github.com/eduardoaugustolb/Tahow'
+license=('GPL-3.0-or-later' 'AGPL-3.0-only')
+depends=('dconf' 'gexiv2' 'glib2' 'glycin' 'glycin-gtk4' 'gnome-autoar'
+         'gnome-desktop-4' 'gst-plugins-base-libs' 'gtk4' 'gvfs' 'hicolor-icon-theme'
+         'icu' 'json-glib' 'libadwaita' 'libcloudproviders' 'libnautilus-extension.so=4-64'
+         'libportal-gtk4' 'libx11' 'localsearch' 'tinysparql' 'wayland' 'xdg-user-dirs-gtk')
+makedepends=('blueprint-compiler' 'git' 'glib2-devel' 'meson' 'ninja')
+options=('!debug')
+_commit=14015deb303ae645e411bd32ba485e71233e1164
+_gxdp=df896e3412b749947bc6f62a91a1aac8e6b6d19b
+source=("nautilus-$pkgver.tar.gz::https://codeload.github.com/GNOME/nautilus/tar.gz/$_commit"
+        "https://gitlab.gnome.org/GNOME/libgxdp/-/archive/$_gxdp/libgxdp-$_gxdp.tar.gz"
+        'tahow.patch')
+sha256sums=('85bec37fff3335e2474c8359f86561d809586ef36346a170260ef6eae4cad901'
+            '501f39e913c21c951ff8926f0056f846c2c738a66cce06d5b3637c9110f5a92d'
+            '0bbe6cbc216ddc63a2457074c901ccafdc9aaf58f08ede9123fce33fa6cd5534')
+
+prepare() {
+    cd "nautilus-$_commit"
+    patch -Np1 -i "$srcdir/tahow.patch"
+    ln -sfn "$srcdir/libgxdp-$_gxdp" subprojects/libgxdp
+}
+
+build() {
+    arch-meson "nautilus-$_commit" build -Dselinux=disabled -Dintrospection=false -Dtests=none
+    meson compile -C build
+}
+
+package() {
+    meson install -C build --destdir "$pkgdir"
+    # The distribution's separate extension library owns these paths.
+    rm -r "$pkgdir/usr/include/nautilus"
+    rm "$pkgdir"/usr/lib/libnautilus-extension.so* "$pkgdir/usr/lib/pkgconfig/libnautilus-extension-4.pc"
+    install -Dm644 "nautilus-$_commit/LICENSE.Tahow-icons" "$pkgdir/usr/share/licenses/nautilus/LICENSE.Tahow-icons"
+    install -Dm644 /dev/null "$pkgdir/usr/share/tahow/nautilus"
+}

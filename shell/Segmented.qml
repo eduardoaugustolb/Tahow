@@ -25,7 +25,7 @@ Rectangle {
         color: Theme.obsidian ? "#70555860" : Theme.dark ? Qt.rgba(1, 1, 1, 0.20) : "#ffffff"
         border.width: Theme.dark ? 0 : 0.5
         border.color: Qt.rgba(0, 0, 0, 0.06)
-        Behavior on x { SpringAnimation { spring: 5; damping: 0.4 } }
+        MotionTransition on x {}
     }
     Row {
         x: 2; y: 2

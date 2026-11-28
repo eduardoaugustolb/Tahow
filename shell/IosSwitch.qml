@@ -15,7 +15,7 @@ Item {
         anchors.fill: parent
         radius: height / 2
         color: root.checked ? root.activeColor : Theme.fill3
-        Behavior on color { ColorAnimation { duration: 220 } }
+        Behavior on color { enabled: !Theme.reduced; ColorAnimation { duration: 220 } }
     }
     RectangularShadow {
         anchors.fill: knob
@@ -32,8 +32,8 @@ Item {
         radius: 13.5
         x: root.checked ? root.width - width - 2 : 2
         color: "#ffffff"
-        Behavior on x { SpringAnimation { spring: 5; damping: 0.42 } }
-        Behavior on width { NumberAnimation { duration: 180; easing.type: Config.island.easing } }
+        MotionTransition on x {}
+        MotionTransition on width {}
     }
     MouseArea {
         id: ma

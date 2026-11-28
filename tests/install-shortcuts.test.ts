@@ -20,7 +20,7 @@ case "$1" in
         ;;
     -p)
         case "$*" in
-            "-p $TAHOW_TEST/shell.qml ipc call tahoe launcher"|"-p $TAHOW_TEST/shell.qml ipc call tahoe files"|"-p $TAHOW_TEST/shell.qml ipc call tahoeLock lock") ;;
+            "-p $TAHOW_TEST/shell.qml ipc call tahoe launcher"|"-p $TAHOW_TEST/shell.qml ipc call tahoe files"|"-p $TAHOW_TEST/shell.qml ipc call tahoe applications"|"-p $TAHOW_TEST/shell.qml ipc call tahoe settings"|"-p $TAHOW_TEST/shell.qml ipc call tahoeLock lock") ;;
             *) exit 1 ;;
         esac
         test -e "$TAHOW_TEST/started" || exit 1
@@ -37,8 +37,10 @@ MOCK
             cp shell/bin/shortcut-ipc.sh "$1/bin/"
             sh "$1/bin/shortcut-ipc.sh" launcher
             sh "$1/bin/shortcut-ipc.sh" files
+            sh "$1/bin/shortcut-ipc.sh" applications
+            sh "$1/bin/shortcut-ipc.sh" settings
             sh "$1/bin/shortcut-ipc.sh" lock
-            printf 'tahoe launcher\ntahoe files\ntahoeLock lock\n' | cmp - "$1/calls"
+            printf 'tahoe launcher\ntahoe files\ntahoe applications\ntahoe settings\ntahoeLock lock\n' | cmp - "$1/calls"
         `, "tahow-test", temp]);
         expect(result.stderr.toString()).toBe("");
         expect(result.exitCode).toBe(0);
@@ -78,7 +80,8 @@ for (const format of ["conf", "lua"]) {
                     lua)
                         grep -Fq 'bindLauncher("SUPER + Space", hl.dsp.exec_cmd(ipc .. "launcher"), { description = "Spotlight" })' "$shortcuts"
                         grep -Fq 'hl.unbind(key)' "$shortcuts"
-                        grep -Fq 'hl.bind("SUPER + SHIFT + Space", hl.dsp.exec_cmd(ipc .. "settings"), { description = "Open preferences" })' "$shortcuts"
+                        grep -Fxq 'hl.bind("SUPER + SHIFT + Space", hl.dsp.exec_cmd(ipc .. "applications"), { description = "Spotlight applications" })' "$shortcuts"
+                        grep -Fxq 'hl.bind("SUPER + comma", hl.dsp.exec_cmd(ipc .. "settings"), { description = "Open preferences" })' "$shortcuts"
                         grep -Fq 'hl.bind("SUPER + V", hl.dsp.exec_cmd(ipc .. "clipboard")' "$shortcuts"
                         grep -Fq 'hl.bind("SUPER + period", hl.dsp.exec_cmd(ipc .. "emojis")' "$shortcuts"
                         grep -Fq 'hl.bind("SUPER + E", hl.dsp.exec_cmd(ipc .. "files")' "$shortcuts"
@@ -86,7 +89,12 @@ for (const format of ["conf", "lua"]) {
                         grep -Fxq 'require("tahow.shortcuts")' "$HYPR_DIR/tahow/init.lua"
                         grep -Fq 'hl.bind("SUPER + ALT + L"' "$HYPR_DIR/tahow/init.lua"
                         grep -Fxq 'require("tahow.window-shortcuts")' "$HYPR_DIR/tahow/init.lua"
-                        grep -Fq 'hl.bind("ALT + Tab"' "$window_shortcuts"
+                        grep -Fxq 'hl.bind("ALT + Tab", hl.dsp.focus({ last = true }), { description = "Switch windows" })' "$window_shortcuts"
+                        for key in 'SUPER + F' 'ALT + Tab' 'SUPER + Left' 'SUPER + SHIFT + Right'; do
+                            test "$(grep -Fx -A1 "hl.unbind(\"$key\")" "$window_shortcuts" | grep -Fc "hl.bind(\"$key\",")" -eq 1
+                        done
+                        grep -Fxq 'hl.unbind("SUPER + V")' "$shortcuts"
+                        grep -Fxq '    hl.unbind("SUPER + code:" .. (9 + workspace))' "$workspace_shortcuts"
                         test "$(grep -c '^hl.bind(' "$window_shortcuts")" -eq 6
                         grep -Fxq 'require("tahow.workspace-shortcuts")' "$HYPR_DIR/tahow/init.lua"
                         grep -Fq 'for workspace = 1, 10 do' "$workspace_shortcuts"
@@ -98,6 +106,7 @@ for (const format of ["conf", "lua"]) {
                         cat > "$shortcuts" <<'LEGACY'
 local ipc = "sh " .. shell:gsub("/shell%.qml$", "/bin/shortcut-ipc.sh") .. " "
 hl.bind("ALT + Space", hl.dsp.exec_cmd(ipc .. "launcher"), { description = "Spotlight" })
+hl.bind("SUPER + SHIFT + Space", hl.dsp.exec_cmd(ipc .. "settings"))
 LEGACY
                         configure_hyprland
                         grep -Fq 'bindLauncher("ALT + Space",' "$shortcuts"
@@ -108,7 +117,8 @@ LEGACY
                         ;;
                     conf)
                         grep -Fxq "bindd = SUPER, Space, Spotlight, exec, sh '$TAHOW_CONFIG_DIR/bin/shortcut-ipc.sh' launcher" "$shortcuts"
-                        grep -Fxq "bindd = SUPER SHIFT, Space, Open preferences, exec, sh '$TAHOW_CONFIG_DIR/bin/shortcut-ipc.sh' settings" "$shortcuts"
+                        grep -Fxq "bindd = SUPER SHIFT, Space, Spotlight applications, exec, sh '$TAHOW_CONFIG_DIR/bin/shortcut-ipc.sh' applications" "$shortcuts"
+                        grep -Fxq "bindd = SUPER, comma, Open preferences, exec, sh '$TAHOW_CONFIG_DIR/bin/shortcut-ipc.sh' settings" "$shortcuts"
                         grep -Fxq "bindd = SUPER, V, Clipboard, exec, sh '$TAHOW_CONFIG_DIR/bin/shortcut-ipc.sh' clipboard" "$shortcuts"
                         grep -Fxq "bindd = SUPER, period, Emojis, exec, sh '$TAHOW_CONFIG_DIR/bin/shortcut-ipc.sh' emojis" "$shortcuts"
                         grep -Fxq "bindd = SUPER, E, Files, exec, sh '$TAHOW_CONFIG_DIR/bin/shortcut-ipc.sh' files" "$shortcuts"
@@ -116,17 +126,29 @@ LEGACY
                         grep -Fxq "exec-once = sh '$TAHOW_CONFIG_DIR/bin/start-shell.sh'" "$HYPR_DIR/tahow/tahow.conf"
                         grep -Fxq "bindd = SUPER ALT, L, Lock session, exec, sh '$TAHOW_CONFIG_DIR/bin/shortcut-ipc.sh' lock" "$HYPR_DIR/tahow/tahow.conf"
                         grep -Fxq "source = $window_shortcuts" "$HYPR_DIR/tahow/tahow.conf"
-                        grep -Fxq 'bindd = ALT, Tab, Switch windows, cyclenext,' "$window_shortcuts"
-                        test "$(grep -c '^bindd\? =' "$window_shortcuts")" -eq 7
+                        test "$(grep -Fx -A1 'unbind = ALT, Tab' "$window_shortcuts" | grep -Fxc 'bindd = ALT, Tab, Switch windows, focuscurrentorlast,')" -eq 1
+                        grep -Fxq 'unbind = SUPER, F' "$window_shortcuts"
+                        grep -Fxq 'unbind = SUPER, V' "$shortcuts"
+                        test "$(grep -c '^bindd\? =' "$window_shortcuts")" -eq 6
                         grep -Fxq "source = $workspace_shortcuts" "$HYPR_DIR/tahow/tahow.conf"
                         test "$(grep -Fxc "bindd = , Print, Screenshot, exec, sh '$TAHOW_CONFIG_DIR/bin/shortcut-ipc.sh' capture" "$shortcuts")" -eq 1
                         for workspace in {1..10}; do
                             grep -Fxq "bindd = SUPER, $((workspace % 10)), Go to workspace $workspace, workspace, $workspace" "$workspace_shortcuts"
                             grep -Fxq "bindd = SUPER SHIFT, code:$((9 + workspace)), Move window to workspace $workspace, movetoworkspace, $workspace" "$workspace_shortcuts"
                             grep -Fxq "unbind = SUPER SHIFT, code:$((9 + workspace))" "$workspace_shortcuts"
+                            grep -Fxq "unbind = SUPER, code:$((9 + workspace))" "$workspace_shortcuts"
                         done
                         ;;
                 esac
+
+                # Reinstall with the old generated settings shortcut.
+                case "$2" in
+                    lua) sed -i '/"SUPER + comma".*"settings"/d; /"SUPER + SHIFT + Space"/s/"applications".*"Spotlight applications"/"settings"), { description = "Open preferences"/' "$shortcuts" ;;
+                    conf) sed -i "/^bindd = SUPER, comma,.* settings$/d; /^bindd = SUPER SHIFT, Space,/c\bind = SUPER SHIFT, Space, exec, qs -p '$TAHOW_CONFIG_DIR/shell.qml' ipc call tahoe settings" "$shortcuts" ;;
+                esac
+                configure_hyprland
+                test "$(grep -c 'Spotlight applications' "$shortcuts")" -eq 1
+                test "$(grep -c 'comma.*Open preferences' "$shortcuts")" -eq 1
 
                 # Reinstall over a pre-panel config with a personalized shortcut.
                 case "$2" in
@@ -197,6 +219,7 @@ test("installing live glass replaces the file before reloading the active plugin
             DIM= RESET=
             step() { :; }
             success_item() { :; }
+            warn_item() { :; }
             run_with_spinner() { shift; "$@"; }
             bun() { printf 'new plugin' > "$TAHOW_SRC/native/live-glass/build/tahow-live-glass.so"; }
             mkdir -p "$TAHOW_CONFIG_DIR/native" "$TAHOW_SRC/native/live-glass/build"

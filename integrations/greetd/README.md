@@ -5,7 +5,7 @@ Tahow's greeter runs in Cage and hands authentication and session creation to gr
 Install greetd with its distribution PAM policy and the `agreety` fallback, Cage, Quickshell with Qt Wayland and Qt Quick Controls, Hyprland, and Bun. The installer expects a dedicated `greeter` account and a systemd machine that boots into `graphical.target`. For a distribution that names the account differently, run `sudo "$(command -v bun)" tools/install-tahow-login.ts --install ACCOUNT` from the checkout.
 
 ```sh
-./install.sh --login-screen
+./install.sh --greetd-login
 ```
 
 This selects greetd through systemd's `display-manager.service` alias and adds a Tahow override for greetd. It leaves the existing greetd configuration available for restoration and applies the change at the next boot. The greeter uses VT1. If the graphical process reports a startup failure, the launcher falls back to `agreety` on that VT.

@@ -1,3 +1,4 @@
+import QtCore
 import QtQuick
 import QtQml.XmlListModel
 import Quickshell
@@ -32,14 +33,12 @@ Scope {
     readonly property color ink: dark ? Qt.rgba(1, 1, 1, 0.92) : Qt.rgba(0.12, 0.10, 0.09, 0.94)
     readonly property color tint: glass ? Theme.materialTint(Config.palette, dark) : (dark ? "#1a1c22" : "#f4f5f8")
     readonly property string fontFamily: typeof island.font === "string" && island.font !== "auto" ? island.font : "sans-serif"
-    // Same spring presets as Dynamic Island Theme.qml and its split bubbles.
     readonly property bool reduced: island.motion === "reduced"
-    readonly property real spring: ({ gentle: 3.0, balanced: 3.6, bouncy: 4.2, reduced: 7 })[island.motion] || 3.6
-    readonly property real damping: ({ gentle: 0.42, balanced: 0.30, bouncy: 0.21, reduced: 1.0 })[island.motion] || 0.30
     readonly property var builtinApps: [
         { id: "tahow-files", name: I18n.tr("Files"), icon: "folder", glyph: "folder", categories: ["Utility"], tahowApp: "files" },
         { id: "tahow-calendar", name: I18n.tr("Calendar"), icon: "office-calendar", glyph: "timer", categories: ["Office"], tahowApp: "calendar" },
-        { id: "tahow-terminal", name: I18n.tr("Terminal"), icon: "utilities-terminal", glyph: "monitor", categories: ["Utility"], tahowApp: "terminal" }
+        { id: "tahow-terminal", name: I18n.tr("Terminal"), icon: "utilities-terminal", glyph: "monitor", categories: ["Utility"], tahowApp: "terminal" },
+        { id: "tahow-gamekit", name: I18n.tr("Gamekit"), icon: "applications-games", glyph: "sports_esports", categories: ["Game"], tahowApp: "gamekit" }
     ]
     readonly property var results: Catalog.results(builtinApps.concat(Array.from(DesktopEntries.applications.values)), query, section,
         Catalog.strings(shared.hiddenApps), Catalog.strings(shared.pinnedApps))
@@ -60,16 +59,61 @@ Scope {
         return entries;
     }
     readonly property var recentResults: Catalog.recentFiles(recentEntries, query)
+    readonly property var browserResult: Query.browserQuery(query)
+    readonly property bool explicitWebsite: /^https?:\/\//i.test(query.trim())
+    readonly property string fileQuery: openRequested && (category === "files" ||
+        (category === "search" && !explicitWebsite && !browserResult?.forced && Query.calculate(query) === null))
+        ? query.trim() : ""
+    property var indexedFiles: ({ query: "", matches: [] })
+    readonly property var fileResults: {
+        const indexed = fileQuery && indexedFiles.query === fileQuery ? indexedFiles.matches : [];
+        const urls = new Set(indexed.map(entry => decodeURIComponent(entry.fileUrl)));
+        return indexed.concat(recentResults.filter(entry => !urls.has(decodeURIComponent(entry.fileUrl))));
+    }
+    readonly property bool overviewAvailable: overview.item?.available ?? false
+    readonly property var windowResults: query.trim() ? Catalog.results(overview.item?.entries || [], query, "all", [], []) : overview.item?.entries || []
+    onFileQueryChanged: {
+        if (fileQuery) searchDelay.restart();
+        else searchDelay.stop();
+    }
+    Timer {
+        id: searchDelay
+        interval: 180
+        onTriggered: if (!fileSearch.running && root.fileQuery) {
+            fileSearch.request = root.fileQuery;
+            fileSearch.running = true;
+        }
+    }
+    Process {
+        id: fileSearch
+        property string request
+        command: ["bun", decodeURIComponent(Qt.resolvedUrl("bin/find-files.ts").toString().slice(7)), request,
+            ...[StandardPaths.DesktopLocation, StandardPaths.DocumentsLocation, StandardPaths.DownloadLocation,
+                StandardPaths.PicturesLocation, StandardPaths.MusicLocation, StandardPaths.MoviesLocation]
+                .map(location => StandardPaths.writableLocation(location).toString()).filter(url => url.startsWith("file:///"))]
+        stdout: StdioCollector { onStreamFinished: root.indexedFiles = root.parse(text) }
+        onExited: if (root.fileQuery && request !== root.fileQuery) searchDelay.restart()
+    }
+    Loader {
+        id: overview
+        source: "adapters/HyprlandOverview.qml"
+        onLoaded: item.active = Qt.binding(() => root.openRequested && root.category === "windows")
+    }
+    function showOverview(mon) {
+        if (!overviewAvailable) return;
+        show(mon);
+        category = "windows";
+    }
     readonly property var searchResults: {
         if (!query.trim()) return results.slice(0, 6);
-        const browser = Query.browserQuery(query);
+        const browser = browserResult;
         const web = browser ? {
             name: I18n.tr(browser.direct ? "Open website" : "Search the web"),
             comment: browser.direct ? browser.url : query.trim().replace(/^\?\s*/, ""),
             glyph: "search",
             webUrl: browser.url
         } : null;
-        if (browser?.forced || browser?.direct) return [web];
+        if (browser?.forced || (browser?.direct && explicitWebsite)) return [web];
 
         const value = Query.calculate(query);
         if (value !== null) return [{
@@ -78,11 +122,12 @@ Scope {
             glyph: "calculate",
             calculation: String(value)
         }];
-        const local = Catalog.results(results.concat(recentResults, actionResults.filter(entry => !quickKeyResults.includes(entry))),
+        const local = Catalog.results(results.concat(fileResults, actionResults.filter(entry => !quickKeyResults.includes(entry))),
             query, "all", [], Catalog.strings(shared.pinnedApps));
+        if (browser?.direct && !fileResults.length) return [web];
         return quickKeyResults.concat(local, web ? [web] : []);
     }
-    readonly property var clipboardResults: wantsClipboardHistory && historyProvider?.historyAllowed
+    readonly property var clipboardResults: wantsClipboardHistory && historyProvider
         ? historyProvider.entries.filter(entry => Catalog.normalize(entry.preview).includes(Catalog.normalize(query).trim()))
             .map(entry => ({
                 name: entry.imageFormat ? I18n.tr("Image") : entry.preview,
@@ -121,7 +166,10 @@ Scope {
         hide();
         if (entry.actionId) {
             if (actionHandler) actionHandler(entry.actionId);
-        } else if (entry.calculation !== undefined) Quickshell.execDetached(["wl-copy", "--", entry.calculation]);
+        } else if (entry.windowAddress) overview.item.activate(entry.windowAddress);
+        else if (entry.workspace) overview.item.activateWorkspace(entry.workspace);
+        else if (entry.directory) Host.openFolderRequested(entry.fileUrl);
+        else if (entry.calculation !== undefined) Quickshell.execDetached(["wl-copy", "--", entry.calculation]);
         else if (entry.webUrl || entry.fileUrl) Qt.openUrlExternally(entry.webUrl || entry.fileUrl);
         else if (entry.tahowApp) Host.openDesktopAppRequested(entry.tahowApp);
         else Host.launch(entry);

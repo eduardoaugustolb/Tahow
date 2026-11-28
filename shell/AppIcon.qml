@@ -11,7 +11,7 @@ Item {
     property color styleInk: Theme.fg
     property real size: 38
     property bool styleEnabled: false
-    readonly property string style: styleEnabled && ["dark", "clear", "tinted", "obsidian"].includes(Config.general.iconStyle)
+    property string style: styleEnabled && ["dark", "clear", "tinted", "obsidian"].includes(Config.general.iconStyle)
         ? Config.general.iconStyle : "default"
     readonly property bool obsidian: style === "obsidian"
     readonly property bool translucentStyle: style === "clear" || style === "tinted"

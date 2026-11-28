@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+
+gamekit="${XDG_CONFIG_HOME:-$HOME/.config}/tahow-shell/bin/gamekit"
+if [ ! -x "$gamekit" ]; then
+    printf '%s\n' "Tahow Gamekit not found at $gamekit; rerun the Tahow installer." >&2
+    exit 127
+fi
+exec "$gamekit" boost "$@"

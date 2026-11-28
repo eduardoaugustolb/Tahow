@@ -28,8 +28,8 @@ Row {
             height: Math.max(root.barWidth, root.maxHeight * (Hub.playing ? level : 0))
             radius: width / 2
             color: root.color
-            Behavior on height { NumberAnimation { duration: 90; easing.type: Config.island.easing } }
-            Behavior on color { ColorAnimation { duration: 400 } }
+            Behavior on height { enabled: !Theme.reduced; NumberAnimation { duration: 90; easing.type: Config.island.easing } }
+            Behavior on color { enabled: !Theme.reduced; ColorAnimation { duration: 400 } }
         }
     }
 }

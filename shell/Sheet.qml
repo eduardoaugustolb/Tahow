@@ -30,13 +30,17 @@ PanelWindow {
     readonly property var sections: Catalog.shelves(launcher.results, launcher.section,
         launcher.query, Catalog.strings(launcher.shared.pinnedApps), cols)
     readonly property var searchResults: {
-        if (launcher.category === "files") return launcher.recentResults;
+        if (launcher.category === "files") return launcher.fileResults;
+        if (launcher.category === "windows") return launcher.windowResults;
         if (launcher.category === "actions") return launcher.actionResults;
         if (launcher.category === "clipboard") return launcher.clipboardResults;
         return launcher.searchResults;
     }
     readonly property var visibleApps: appsMode ? sections.reduce((apps, group) => apps.concat(group.entries), []) : searchResults
-    onVisibleAppsChanged: launcher.selected = 0
+    property bool keyboardSelection: false
+    onVisibleAppsChanged: {
+        if (launcher.category !== "windows" || launcher.selected >= visibleApps.length) launcher.selected = 0;
+    }
 
     function selectSection(section) {
         field.clear();
@@ -50,6 +54,7 @@ PanelWindow {
     function selectCategory(category, keepQuery) {
         if (!keepQuery || category === "clipboard" || launcher.category === "clipboard") launcher.query = "";
         launcher.category = category;
+        keyboardSelection = false;
         launcher.section = "all";
         launcher.selected = 0;
         grid.contentY = 0;
@@ -60,6 +65,7 @@ PanelWindow {
     function toggleMode() { selectCategory(appsMode ? "search" : "apps", true); }
 
     function move(delta) {
+        keyboardSelection = true;
         launcher.selected = Math.max(0, Math.min(visibleApps.length - 1, launcher.selected + delta));
     }
     function moveRow(direction) {
@@ -125,24 +131,21 @@ PanelWindow {
         readonly property real modeBlend: Math.max(0, Math.min(1, modeBubble))
         Behavior on modeBubble {
             enabled: !sheet.launcher.reduced
-            SpringAnimation { spring: sheet.launcher.spring; damping: sheet.launcher.damping; epsilon: 0.001 }
+            NumberAnimation { duration: Config.palette.fastDuration; easing.type: Easing.OutCubic }
         }
         transformOrigin: Item.Top
-        Behavior on bubble {
-            enabled: !sheet.launcher.reduced
-            SpringAnimation { spring: sheet.launcher.spring; damping: sheet.launcher.damping; epsilon: 0.001 }
-        }
+        MotionTransition on bubble { options: Config.palette }
         property real bubbleWidth: sheet.targetWidth
         property real bubbleHeight: sheet.appsMode ? Math.min(maxHeight, Tokens.px(644)) : searchHeight
-        ResizeTransition on bubbleWidth { options: Config.palette }
-        ResizeTransition on bubbleHeight { options: Config.palette }
+        MotionTransition on bubbleWidth { options: Config.palette }
+        MotionTransition on bubbleHeight { options: Config.palette }
         width: Math.max(0, Math.min(sheet.width, bubbleWidth))
         readonly property real maxHeight: Math.max(0, sheet.height - Tokens.px(32))
         readonly property real searchHeight: Math.min(maxHeight,
             header.height + Math.max(1, Math.min(sheet.searchResults.length, 6)) * Tokens.px(50) + Tokens.px(10))
         height: Math.min(maxHeight, Math.max(header.height, bubbleHeight))
         anchors.horizontalCenter: parent.horizontalCenter
-        y: Math.max(Tokens.px(16), (sheet.height - height) * Math.max(0, Math.min(1, Config.palette.palettePosition))) + (1 - bubble) * Tokens.px(-18)
+        y: Tokens.spotlightY(sheet.height, height, Config.palette.palettePosition) + (1 - bubble) * Tokens.px(-18)
         opacity: sheet.reveal
         scale: sheet.launcher.reduced ? 1 : 0.88 + bubble * 0.12
 
@@ -204,18 +207,27 @@ PanelWindow {
                 font.pixelSize: Tokens.px(21)
                 selectByMouse: true
                 onTextEdited: {
+                    sheet.keyboardSelection = false;
                     sheet.launcher.query = text;
                     grid.contentY = 0;
                     resultsList.positionViewAtBeginning();
                 }
                 Component.onCompleted: forceActiveFocus()
                 Keys.onPressed: event => {
-                    if (event.modifiers & Qt.ControlModifier && event.key >= Qt.Key_1 && event.key <= Qt.Key_4) {
-                        sheet.selectCategory(["apps", "files", "actions", "clipboard"][event.key - Qt.Key_1]);
+                    if (event.modifiers & Qt.ControlModifier && event.key >= Qt.Key_1 &&
+                        event.key <= (sheet.launcher.overviewAvailable ? Qt.Key_5 : Qt.Key_4)) {
+                        sheet.selectCategory(["apps", "files", "actions", "clipboard", "windows"][event.key - Qt.Key_1]);
                         event.accepted = true;
                         return;
                     }
                     switch (event.key) {
+                    case Qt.Key_Space: {
+                        const entry = sheet.visibleApps[sheet.launcher.selected];
+                        if (!entry?.fileUrl || entry.directory ||
+                            (text.length && !sheet.keyboardSelection && !(event.modifiers & Qt.ControlModifier))) return;
+                        look.show(entry.fileUrl, entry.name);
+                        break;
+                    }
                     case Qt.Key_Escape:
                         if (text.length || sheet.launcher.section !== "all") sheet.selectSection("all");
                         else if (sheet.launcher.category !== "search") sheet.selectCategory("search");
@@ -271,10 +283,10 @@ PanelWindow {
                     model: [
                         { id: "search", label: "Search" },
                         { id: "apps", label: "Applications" },
-                        { id: "files", label: "Recent files" },
+                        { id: "files", label: "Files" },
                         { id: "actions", label: "Actions" },
                         { id: "clipboard", label: "Clipboard" }
-                    ]
+                    ].concat(sheet.launcher.overviewAvailable ? [{ id: "windows", label: "Mission Control" }] : [])
                     ToolButton {
                         id: categoryButton
                         required property var modelData
@@ -318,6 +330,16 @@ PanelWindow {
             }
         }
 
+        QuickLook {
+            id: look
+            onOpenFile: {
+                const url = fileUrl;
+                close();
+                sheet.launcher.launch({ fileUrl: url });
+            }
+            onClosed: field.forceActiveFocus()
+        }
+
         ListView {
             id: resultsList
             visible: !sheet.appsMode || opacity > 0
@@ -353,12 +375,21 @@ PanelWindow {
                         styleInk: sheet.iconInk
                         fallback: hit.modelData.glyph || "apps"
                         fallbackColor: sheet.accent
-                        source: hit.modelData.fileUrl || hit.modelData.clipboardId || hit.modelData.actionId
+                        source: hit.modelData.workspace || hit.modelData.fileUrl || hit.modelData.clipboardId || hit.modelData.actionId
                             || hit.modelData.webUrl || hit.modelData.calculation !== undefined
                             ? "" : Quickshell.iconPath(hit.modelData.icon || "application-x-executable", true)
                     }
+                    ToolButton {
+                        id: previewButton
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: !!hit.modelData.fileUrl && !hit.modelData.directory && (hit.highlighted || hit.hovered || visualFocus)
+                        text: "␣"
+                        Accessible.name: I18n.tr("Quick Look")
+                        onClicked: look.show(hit.modelData.fileUrl, hit.modelData.name)
+                    }
                     Column {
-                        anchors { left: appMark.right; leftMargin: Tokens.px(10); right: parent.right; verticalCenter: parent.verticalCenter }
+                        anchors { left: appMark.right; leftMargin: Tokens.px(10); right: previewButton.visible ? previewButton.left : parent.right; verticalCenter: parent.verticalCenter }
                         Text {
                             width: parent.width
                             text: hit.text
@@ -503,12 +534,12 @@ PanelWindow {
             y: header.height + (parent.height - header.height - height) / 2
             visible: !sheet.visibleApps.length
             text: {
-                if (sheet.launcher.category === "files") return I18n.tr("No recent files found");
+                if (sheet.launcher.category === "windows") return I18n.tr("No windows or workspaces found");
+                if (sheet.launcher.category === "files") return I18n.tr(sheet.launcher.query.trim() ? "No files or folders found" : "No recent files found");
                 if (sheet.launcher.category === "actions") return I18n.tr("No actions found");
                 if (sheet.launcher.category === "clipboard") {
                     const provider = sheet.launcher.historyProvider;
                     if (!provider) return I18n.tr("Clipboard history is unavailable.");
-                    if (!provider.historyAllowed) return I18n.tr("Choose Show history in the input panel to browse clipboard history.");
                     return I18n.tr(provider.status === "Clipboard history is unavailable." ? provider.status : "No clipboard history");
                 }
                 return I18n.tr("No applications found");

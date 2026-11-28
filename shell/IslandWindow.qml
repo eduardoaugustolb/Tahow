@@ -52,7 +52,7 @@ PanelWindow {
     // whole overlay: banners and Notification Center share this window too.
     readonly property bool interactive: island.isExpanded || island.isLauncher || centerShown || Notifs.replying || banners.hovered
 
-    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "quickshell:island"
     WlrLayershell.keyboardFocus: interactive ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
@@ -203,7 +203,7 @@ PanelWindow {
         x: corner ? win.width - width - 14 : Math.round((win.width - width) / 2)
         y: corner ? (Config.island.overlayBar ? 48 : 10) : island.y + island.height + 10
         originY: corner ? 0 : -(island.height + 10)
-        Behavior on y { enabled: !banners.corner; SpringAnimation { spring: Theme.spring; damping: Math.min(1, Theme.damping + 0.15) } }
+        MotionTransition on y { active: !banners.corner }
     }
 
     Island {

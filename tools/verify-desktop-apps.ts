@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { strict as assert } from 'node:assert';
@@ -15,7 +15,7 @@ try {
     mkdirSync(bin);
     mkdirSync(join(temporary, 'tahow-shell'));
     writeFileSync(join(temporary, 'tahow-shell', 'settings.json'), JSON.stringify({
-        appearance: 'dark', accentSource: 'custom', customAccent: '#38689b'
+        appearance: 'dark', accentSource: 'custom', customAccent: '#38689b', useSystemFileManager: true
     }));
     mkdirSync(join(home, 'folder #1'));
     writeFileSync(join(home, 'folder #1', 'test.txt'), '');
@@ -23,6 +23,7 @@ try {
     writeFileSync(join(bin, 'kitty'), '#!/bin/sh\nprintf "%s\\n" "$@" > "$KITTY_ARGUMENTS_FILE"\n', {mode: 0o755});
     writeFileSync(join(bin, 'xdg-mime'), '#!/bin/sh\nprintf "%s\\n" org.kde.dolphin.desktop\n', {mode: 0o755});
     writeFileSync(join(bin, 'dolphin'), '#!/bin/sh\nprintf "%s\\n" "$XDG_CONFIG_HOME" "$@" > "$FILES_ARGUMENTS_FILE"\n', {mode: 0o755});
+    writeFileSync(join(bin, "nautilus"), '#!/bin/sh\nprintf "%s\\n" "$@" > "$FILES_ARGUMENTS_FILE"\n', {mode: 0o755});
     const profile = join(temporary, 'tahow-shell', 'desktop-profile');
     mkdirSync(profile);
     writeFileSync(join(profile, 'kdeglobals'), '[Icons]\nTheme=Tahow-WhiteSur\n');
@@ -116,6 +117,7 @@ ShellRoot {
     assert.ok(args[1].endsWith('/apps/kitty/dark.conf'));
     assert.match(readFileSync(args[1], 'utf8'), /^background #191c25$/m);
     assert.ok(args.includes('selection_background=#38689b'));
-    assert.deepEqual(readFileSync(filesArguments, 'utf8').trimEnd().split('\n'), [profile, '--new-window', home]);
-    console.log('Desktop apps verified offscreen with an isolated Dolphin profile and the active Kitty appearance and accent.');
+    assert.deepEqual(readFileSync(filesArguments, 'utf8').trimEnd().split('\n'), existsSync('/usr/share/tahow/nautilus')
+        ? ['--new-window', home] : [profile, '--new-window', home]);
+    console.log('Desktop apps verified offscreen with an isolated file manager and the active Kitty appearance and accent.');
 } finally { rmSync(temporary, {recursive: true, force: true}); }

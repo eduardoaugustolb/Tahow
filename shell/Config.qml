@@ -187,7 +187,7 @@ Singleton {
         style: "glass",
         appearance: "auto",
         iconStyle: "default",
-        useSystemFileManager: true,
+        useSystemFileManager: false,
         glassOpacity: 0.3,
         glassRim: true,
         rimStrength: 0.75,
@@ -337,7 +337,7 @@ Singleton {
             property string style: "glass"          // glass | black
             property string appearance: "auto"      // auto | dark | light
             property string iconStyle: "default"
-            property bool useSystemFileManager: true
+            property bool useSystemFileManager: false
             property real glassOpacity: 0.3        // tint strength behind the blur
             property bool glassRim: true            // liquid-glass specular edge
             property real rimStrength: 0.75          // intensity of the white inner highlight

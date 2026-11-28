@@ -8,7 +8,7 @@ Item {
     property var options: Config.island
     property bool followShellStyle: true
     readonly property bool obsidian: options.style === "obsidian" || (followShellStyle && Theme.obsidian)
-    readonly property bool glassEnabled: !obsidian && options.style !== "black"
+    readonly property bool glassEnabled: !obsidian && options.style !== "black" && !Host.gameSessionActive
     readonly property color accent: options === Config.island ? Theme.accent : Theme.materialAccent(options)
     readonly property real tintOpacity: Material.opacity(options.glassOpacity)
     property string compositorTarget: "quickshell:island"
@@ -51,7 +51,7 @@ Item {
     readonly property bool liquidReady: compositor.ready || (glass.visible && sampledFrame && glass.status !== ShaderEffect.Error)
     function materialState() { return {provider: compositor.ready ? "compositor-live" : root.texture !== null ? "snapshot" : "simulated", compositorAvailable: compositor.available, compositorReady: compositor.ready, screen: Screen.name, textureReady: texture !== null, shaderVisible: glass.visible, shaderStatus: glass.status, shaderLog: glass.log, themeGlass: root.glassEnabled}; }
     property real liquidMix: liquidReady ? 1 : 0
-    Behavior on liquidMix { NumberAnimation { duration: Theme.reduced ? 1 : 150; easing.type: Easing.InOutQuad } }
+    Behavior on liquidMix { NumberAnimation { duration: root.options.motion === "reduced" ? 1 : 150; easing.type: Easing.InOutQuad } }
     Connections {
         target: root.Window.window
         enabled: glass.visible && !root.sampledFrame

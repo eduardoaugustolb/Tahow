@@ -45,8 +45,8 @@ Item {
         radius: 20
         color: armed ? armColor : pbMa.containsMouse ? Theme.fill2 : Theme.fill
         scale: pbMa.pressed ? 0.94 : 1
-        Behavior on color { ColorAnimation { duration: 180 } }
-        Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutBack; easing.overshoot: 2.5 } }
+        Behavior on color { enabled: !Theme.reduced; ColorAnimation { duration: 180 } }
+        MotionTransition on scale {}
         Row {
             anchors.centerIn: parent
             spacing: 6
@@ -77,7 +77,7 @@ Item {
         opacity: shown ? 1 : 0
         visible: opacity > 0.01
         enabled: shown
-        Behavior on x { NumberAnimation { duration: Theme.reduced ? 1 : 380; easing.type: Config.island.easing } }
+        MotionTransition on x {}
         Behavior on opacity { NumberAnimation { duration: Theme.reduced ? 1 : 240 } }
 
         ColumnLayout {
@@ -226,7 +226,7 @@ Item {
         opacity: shown ? 1 : 0
         visible: opacity > 0.01
         enabled: shown
-        Behavior on x { NumberAnimation { duration: Theme.reduced ? 1 : 380; easing.type: Config.island.easing } }
+        MotionTransition on x {}
         Behavior on opacity { NumberAnimation { duration: Theme.reduced ? 1 : 240 } }
     }
     SubPage { page: "wifi"; width: root.width; height: root.height; WifiPage { anchors.fill: parent } }

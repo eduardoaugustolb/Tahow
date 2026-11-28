@@ -9,7 +9,7 @@ Item {
     property real thickness: 8
     property color trackColor: Theme.alpha(color, 0.22)
     property real shown: value
-    Behavior on shown { NumberAnimation { duration: 700; easing.type: Config.island.easing } }
+    Behavior on shown { enabled: !Theme.reduced; NumberAnimation { duration: Theme.med; easing.type: Config.island.easing } }
 
     readonly property real rad: Math.min(width, height) / 2 - thickness / 2
 

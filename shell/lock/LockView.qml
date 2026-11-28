@@ -25,17 +25,10 @@ Rectangle {
     property bool expanded: false
     property bool submitting: false
     property real unlockProgress: 0
-    // Same motion table as the installed Dynamic Island Theme.qml.
-    readonly property string motionMode: live ? live.motion : "balanced"
-    readonly property bool reducedMotion: motionMode === "reduced"
-    readonly property real islandSpring: ({gentle: 3.0, balanced: 3.6, bouncy: 4.2, reduced: 7})[motionMode] || 3.6
-    readonly property real islandDamping: ({gentle: 0.42, balanced: 0.30, bouncy: 0.21, reduced: 1.0})[motionMode] || 0.30
+    readonly property bool reducedMotion: Config.lockscreen.motion === "reduced"
     property bool revealed: false
     property real fieldHeight: expanded ? 32 * s : 0
-    Behavior on fieldHeight {
-        enabled: !root.reducedMotion
-        SpringAnimation { spring: root.islandSpring * 1.12; damping: Math.min(1, root.islandDamping + 0.06); epsilon: 0.25 }
-    }
+    MotionTransition on fieldHeight { options: Config.lockscreen }
     property string errorMessage: ""
     readonly property int sessionIndex: sessionModel && sessionModel.lastIndex >= 0 ? sessionModel.lastIndex : 0
     readonly property string loginUser: authentication.user
@@ -123,7 +116,7 @@ Rectangle {
                 NumberAnimation { duration: root.reducedMotion ? 1 : (root.revealed ? 280 : 150); easing.type: Config.lockscreen.easing }
             }
         }
-        Behavior on scale { NumberAnimation { duration: root.reducedMotion ? 1 : 460; easing.type: Config.lockscreen.easing; easing.overshoot: 1.3 } }
+        MotionTransition on scale { options: Config.lockscreen }
         transform: Translate { y: -36 * root.s * root.unlockProgress }
         anchors.horizontalCenter: parent.horizontalCenter
         y: parent.height * 0.088
@@ -137,6 +130,11 @@ Rectangle {
         GlassClock {
             anchors.horizontalCenter: parent.horizontalCenter
             s: root.s
+            backdrop: wallpaperTexture
+            scene: root
+            options: key => Config.lockscreen[key]
+            tint: root.materialTint
+            fontFamily: Config.lockscreen.font === "auto" ? "Inter" : Config.lockscreen.font
             text: Qt.formatTime(root.now, root.clock24h ? "HH:mm" : "h:mm")
         }
     }
@@ -162,10 +160,7 @@ Rectangle {
         anchors.horizontalCenter: parent.horizontalCenter
         y: parent.height * 0.84 - (root.expanded ? 35 * root.s : 0)
         width: 300 * root.s; spacing: 11 * root.s
-        Behavior on y {
-            enabled: !root.reducedMotion
-            SpringAnimation { spring: root.islandSpring; damping: root.islandDamping; epsilon: 0.25 }
-        }
+        MotionTransition on y { options: Config.lockscreen }
         Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
             width: 50 * root.s; height: width; radius: width / 2
@@ -200,7 +195,7 @@ Rectangle {
             opacity: root.expanded ? 1 : 0
             scale: root.expanded ? 1 : 0.92
             Behavior on opacity { NumberAnimation { duration: root.reducedMotion ? 1 : (root.expanded ? 280 : 150); easing.type: Easing.OutCubic } }
-            Behavior on scale { NumberAnimation { duration: root.reducedMotion ? 1 : 460; easing.type: Easing.OutBack; easing.overshoot: 1.3 } }
+            MotionTransition on scale { options: Config.lockscreen }
             Loader {
                 anchors.fill: parent
                 active: Theme.obsidian

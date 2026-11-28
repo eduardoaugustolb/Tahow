@@ -32,8 +32,24 @@ ShellRoot {
                     Tahow.DesktopTheme.wallpaper = Tahow.Config.general.wallpaperPath;
                     if (Tahow.Theme.desktopWallAccent === "") return;
                     root.check(settings.currentPage.page === 1
-                        && settings.visiblePages.map(entry => entry.page).join() === "7,8,11,12,4,0,24,6,1,2,3,10,9,23,5",
+                        && settings.visiblePages.map(entry => entry.page).join() === "7,8,4,0,6,1,2,24,3,11,12,10,9,23,5",
                         "Settings must provide direct sidebar links for all pages");
+                    settings.page = 0;
+                    root.check(root.find(settings.contentItem, "glass-overview")?.active,
+                        "Appearance must show the General glass preview");
+                    const iconChoices = root.find(settings.contentItem, "choice-iconStyle");
+                    root.check(iconChoices?.selectedValue === "default", "Missing icon style previews");
+                    iconChoices.chosen("obsidian");
+                    root.check(iconChoices.selectedValue === "obsidian" && appIcon.obsidian
+                        && Qt.colorEqual(appIcon.styleTone, "#dedede"),
+                        "Icon preview selection did not update General");
+                    settings.page = 11;
+                    root.check(root.find(settings.contentItem, "notification-previews") !== null, "Missing notification previews");
+                    settings.page = 2;
+                    root.check(root.find(settings.contentItem, "spotlight-position-preview") !== null, "Missing Spotlight position preview");
+                    settings.page = 1;
+                    root.check(root.find(settings.contentItem, "activity-clock-previews") !== null
+                        && root.find(settings.contentItem, "motion-previews") !== null, "Missing Island previews");
                     settings.page = 4;
                     root.check(!settings.ryokuSession && !settings.keys.includes("reloadCoverFollowWallpaper"),
                         "Standalone settings must hide the Ryoku reload cover option");
@@ -41,9 +57,6 @@ ShellRoot {
                     settings.pageSearch = Tahow.I18n.tr("Spotlight");
                     root.check(settings.visiblePages.length === 1 && settings.visiblePages[0].page === 2,
                         "Searching for Spotlight must find its sidebar page");
-                    Tahow.Config.set("general", "iconStyle", "obsidian");
-                    root.check(settings.choices.iconStyle.includes("obsidian") && appIcon.obsidian
-                        && Qt.colorEqual(appIcon.styleTone, "#dedede"), "Obsidian icon style must use neutral contrast");
                     settings.pageSearch = "";
                     Tahow.DesktopTheme.follow = false;
                     Tahow.DesktopTheme.named = {primary: "#007aff"};
@@ -65,8 +78,8 @@ ShellRoot {
                         && Tahow.Config.general.ior === 1.55, "Strength did not update general optics");
                     root.check(Tahow.Config.island.dispersion === 0.04, "General replaced a component override");
                     const preset = root.find(controls, "glass-preset");
-                    root.check(preset.currentIndex === -1, "Existing glass settings should read as Custom");
-                    preset.activated(1);
+                    root.check(preset.selectedValue === "", "Existing glass settings should read as Custom");
+                    preset.chosen("Tinted glass");
                     root.check(Tahow.Config.general.glassOpacity === 0.55 && Tahow.Config.general.lockTint === 0.35
                         && Tahow.Config.general.glassAccentTint && Tahow.Config.island.dispersion === 0.04,
                         "General preset did not update tint or overwrote island optics");
@@ -74,8 +87,8 @@ ShellRoot {
                 } else if (root.stage === 1) {
                     root.check(slider.value === 50, "Palette did not inherit strength");
                     const preset = root.find(controls, "glass-preset");
-                    root.check(preset.currentIndex === 1, "Palette did not inherit the General tint");
-                    preset.activated(2);
+                    root.check(preset.selectedValue === "Tinted glass", "Palette did not inherit the General tint");
+                    preset.chosen("Opaque glass");
                     root.check(Tahow.Config.palette.glassOpacity === 1 && Tahow.Config.general.glassOpacity === 0.55,
                         "Palette preset did not stay independent");
                     slider.value = 75; slider.moved();
@@ -91,7 +104,7 @@ ShellRoot {
                     root.check(wallpaper.status === Image.Ready, "Preview did not load the configured wallpaper");
                     const optics = root.find(controls, "glass-preview-lock-optics");
                     const preset = root.find(controls, "glass-preset");
-                    preset.activated(0);
+                    preset.chosen("Transparent glass");
                     root.check(Tahow.Config.lockscreen.lockTint === 0.035
                         && Tahow.Config.general.lockTint === 0.35,
                         "Lock preset did not use the lock field tint independently");
@@ -118,19 +131,19 @@ ShellRoot {
                     const material = root.find(controls, "glass-material");
                     const preview = root.find(controls, "glass-material-preview");
                     Tahow.Config.set("island", "appearance", "light");
-                    material.activated(material.model.indexOf("obsidian"));
+                    material.chosen("obsidian");
                     root.check(Tahow.Config.island.style === "obsidian" && Tahow.Theme.dark
                         && preview.obsidian && !preview.glassEnabled && !slider.enabled,
                         "Obsidian must display the dark material without desktop optics");
                     root.check(Tahow.Config.general.style === "glass" && Tahow.Config.palette.style === "glass",
                         "Obsidian must stay scoped to the island");
-                    root.check(material.itemLabel("glass") === "Tahoe" && material.itemLabel("obsidian") === "Obsidian",
+                    root.check(material.label("glass") === "Tahoe" && material.label("obsidian") === "Obsidian",
                         "The Island style picker must name both styles");
-                    material.activated(material.model.indexOf("glass"));
+                    material.chosen("glass");
                     root.check(Tahow.Config.island.style === "glass" && !Tahow.Theme.dark
                         && !preview.obsidian && preview.glassEnabled && slider.enabled,
                         "Switching back to Tahoe must restore the Island appearance and glass controls");
-                    material.activated(material.model.indexOf("obsidian"));
+                    material.chosen("obsidian");
                     console.log("GLASS_SETTINGS_OK");
                     Qt.quit();
                 }

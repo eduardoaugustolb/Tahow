@@ -41,15 +41,7 @@ PanelWindow {
     property real reveal: 0
     property real bubble: 0
     readonly property bool reducedMotion: options.motion === "reduced"
-    SpringAnimation {
-        id: bubbleOpening
-        target: root
-        property: "bubble"
-        to: 1
-        spring: Theme.springFor(root.options.motion)
-        damping: Theme.dampingFor(root.options.motion)
-        epsilon: 0.001
-    }
+    MotionTransition on bubble { options: root.options; active: root.visible }
     NumberAnimation {
         id: opening
         target: root
@@ -69,9 +61,8 @@ PanelWindow {
     readonly property string emojiFont: Qt.fontFamilies().includes("Apple Color Emoji") ? "Apple Color Emoji" : "emoji"
     property bool uppercase: false
     property bool symbols: false
-    property bool historyAllowed: false
     property bool externalHistoryVisible: false
-    readonly property bool historyVisible: historyAllowed && ((visible && page === 1) || externalHistoryVisible)
+    readonly property bool historyVisible: (visible && page === 1) || externalHistoryVisible
     readonly property string clipboardScript: decodeURIComponent(Qt.resolvedUrl("bin/restore-clipboard.ts").toString().replace(/^file:\/\//, ""))
     property var entries: []
     property string status: ""
@@ -97,7 +88,7 @@ PanelWindow {
             reveal = 1;
         } else {
             opening.start();
-            bubbleOpening.start();
+            bubble = 1;
         }
     }
     function run(command, fromSpotlight) {
@@ -196,7 +187,6 @@ PanelWindow {
     }
     onVisibleChanged: if (!visible) {
         opening.stop();
-        bubbleOpening.stop();
         reveal = 0;
         bubble = 0;
         page = 0;
@@ -225,11 +215,15 @@ PanelWindow {
             root.pendingEmoji = "";
         }
     }
-    Process {
-        running: root.historyAllowed
-        command: ["env", "PATH=" + LoginWallpaper.runtimePath, "wl-paste", "--type", "image", "--watch",
-            "sh", "-c", 'if [ "$CLIPBOARD_STATE" = data ] && cliphist store; then echo stored; fi']
-        stdout: SplitParser { onRead: historyRefresh.restart() }
+    Instantiator {
+        model: ["text", "image"]
+        delegate: Process {
+            required property string modelData
+            running: true
+            command: ["env", "PATH=" + LoginWallpaper.runtimePath, "wl-paste", "--type", modelData, "--watch",
+                "sh", "-c", 'if [ "$CLIPBOARD_STATE" = data ] && cliphist store; then echo stored; fi']
+            stdout: SplitParser { onRead: historyRefresh.restart() }
+        }
     }
     Timer {
         id: historyRefresh
@@ -316,8 +310,8 @@ PanelWindow {
         }
         width: Math.min(740, Math.max(280, (root.screen?.width ?? 740) - 24))
         height: Math.min(365, Math.max(240, (root.screen?.height ?? 365) - 36))
-        ResizeTransition on width { options: root.options }
-        ResizeTransition on height { options: root.options }
+        MotionTransition on width { options: root.options }
+        MotionTransition on height { options: root.options }
 
         Glass {
             id: material
@@ -463,7 +457,6 @@ PanelWindow {
                         }
                         Item { Layout.fillWidth: true }
                         Key {
-                            visible: root.historyAllowed
                             text: I18n.tr("Refresh history")
                             enabled: !history.running
                             onClicked: root.refreshHistory()
@@ -472,35 +465,15 @@ PanelWindow {
                     Item {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        ColumnLayout {
-                            visible: !root.historyAllowed
-                            width: parent.width
-                            anchors.centerIn: parent
-                            spacing: 12
-                            Txt {
-                                Layout.fillWidth: true
-                                sourceText: "Clipboard history may contain personal information. Show saved items and record copied images until Tahow closes?"
-                                wrapMode: Text.Wrap
-                                horizontalAlignment: Text.AlignHCenter
-                                color: root.secondary
-                            }
-                            Key {
-                                Layout.alignment: Qt.AlignHCenter
-                                text: I18n.tr("Show history")
-                                selected: true
-                                onClicked: { root.historyAllowed = true; root.refreshHistory(); }
-                            }
-                        }
                         Txt {
                             anchors.centerIn: parent
-                            visible: root.historyAllowed && !history.running && root.entries.length === 0 && root.status === ""
+                            visible: !history.running && root.entries.length === 0 && root.status === ""
                             sourceText: "No clipboard history"
                             color: root.secondary
                         }
                         ListView {
                             id: clipboardList
                             anchors.fill: parent
-                            visible: root.historyAllowed
                             clip: true
                             spacing: 4
                             model: root.entries

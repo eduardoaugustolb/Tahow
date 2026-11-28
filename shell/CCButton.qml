@@ -20,8 +20,8 @@ Item {
         width: root.size; height: root.size; radius: root.size / 2
         color: root.active ? root.activeColor : ma.containsMouse ? Theme.fill3 : Theme.fill2
         scale: ma.pressed ? 0.9 : ma.containsMouse ? 1.04 : 1
-        Behavior on color { ColorAnimation { duration: 220 } }
-        Behavior on scale { NumberAnimation { duration: 280; easing.type: Easing.OutBack; easing.overshoot: 2.6 } }
+        Behavior on color { enabled: !Theme.reduced; ColorAnimation { duration: 220 } }
+        MotionTransition on scale {}
         Icon {
             anchors.centerIn: parent
             text: root.icon
