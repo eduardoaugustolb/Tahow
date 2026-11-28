@@ -56,7 +56,7 @@ Item {
         enabled: glass.visible && !root.sampledFrame
         function onFrameSwapped() { root.sampledFrame = true; }
     }
-    RectangularShadow { anchors.fill: parent; visible: root.shadow; radius: root.r; blur: root.shadowBlur; offset.y: root.shadowY; color: root.obsidian ? "#690b2469" : Theme.shadow }
+    RectangularShadow { anchors.fill: parent; visible: root.shadow; radius: root.r; blur: root.shadowBlur; offset.y: root.shadowY; color: root.obsidian ? "#42060913" : Theme.shadow }
     Rectangle {
         anchors.fill: parent; radius: root.r
         visible: !root.obsidian
@@ -87,11 +87,11 @@ Item {
                     fillGradient: LinearGradient {
                         x1: 0; y1: 0
                         x2: reflection.width; y2: reflection.height
-                        GradientStop { position: 0; color: "#985c6069" }
-                        GradientStop { position: 0.23; color: "#990f1117" }
-                        GradientStop { position: 0.55; color: "#99050609" }
-                        GradientStop { position: 0.78; color: "#99121724" }
-                        GradientStop { position: 1; color: "#a04c5262" }
+                        GradientStop { position: 0; color: "#b326272c" }
+                        GradientStop { position: 0.23; color: "#bb09090b" }
+                        GradientStop { position: 0.55; color: "#b9030305" }
+                        GradientStop { position: 0.78; color: "#bb08090c" }
+                        GradientStop { position: 1; color: "#b62b2c31" }
                     }
                     PathRectangle {
                         width: reflection.width

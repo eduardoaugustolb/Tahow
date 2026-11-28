@@ -16,10 +16,10 @@ Column {
             id: dial
             width: 94; height: 94; radius: width / 2
             anchors.verticalCenter: parent.verticalCenter
-            border.color: "#666668"
+            border.color: "#777f8085"
             gradient: Gradient {
-                GradientStop { position: 0; color: "#272728" }
-                GradientStop { position: 1; color: "#4a4a4d" }
+                GradientStop { position: 0; color: "#85222024" }
+                GradientStop { position: 1; color: "#8737393d" }
             }
             Repeater {
                 model: 12
@@ -118,7 +118,7 @@ Column {
         background: Widget {
             radius: height / 2
             opacity: control.down ? 0.7 : 1
-            border.color: control.activeFocus || control.hovered ? "#d4d4d6" : "#656567"
+            border.color: control.activeFocus || control.hovered ? "#d4d4d6" : "#80767880"
         }
         contentItem: Row {
             spacing: 8
