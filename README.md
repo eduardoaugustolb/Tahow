@@ -109,11 +109,20 @@ cd Tahow
 ```
 
 To update an existing installation from this checkout, run `./install.sh
---update`. Other supported actions are `./install.sh --login-screen` to select
-Tahow's greetd login at boot, `./install.sh --restore-login` to restore the
-previous login selection, and `./install.sh --uninstall` to remove the Tahow
-shell installation. The login-screen options require greetd, Cage, Quickshell,
-and Hyprland to be installed; see [boot login setup and recovery](integrations/greetd/README.md).
+--update`. Install and update configure the Tahow login theme when SDDM is
+the selected systemd display manager. Run `./install.sh --login-screen` to
+configure the SDDM theme separately, or `./install.sh --uninstall` to remove the
+shell integration. See [SDDM theme setup and recovery](integrations/ryostore/lockscreen/README.md).
+
+On Arch-based systems, the installer builds and installs the Tahow Nautilus
+package. It keeps the exact previous Nautilus package in
+`$XDG_STATE_HOME/tahow/nautilus` (by default `~/.local/state/tahow/nautilus`)
+before replacing it. If that version is unavailable in the package cache or
+configured repositories, the installer leaves the current Nautilus in place.
+`./install.sh --uninstall` restores the saved version and its install reason,
+or removes Tahow Nautilus if Nautilus was absent before installation. Reopen
+any Nautilus windows after the package change. Directory associations and
+Nautilus preferences are preserved.
 
 ## Run from source
 
@@ -132,7 +141,9 @@ The installer deploys the built-in session lock and binds **Super + Alt + L**.
 It uses Quickshell's Wayland session lock and the distribution's PAM
 configuration. See [standalone lock configuration](shell/README.md#controls).
 
-To use Tahow's graphical login at boot, install the system packages for greetd (including its PAM configuration and `agreety`), Cage, Quickshell and Hyprland, then run `./install.sh --login-screen`. This selects Tahow's greeter for the next boot on systemd systems. The greeter authenticates through greetd and starts a Hyprland session. Use `./install.sh --restore-login` to restore the previous selection. [Boot login setup and recovery](integrations/greetd/README.md)
+The optional greetd integration uses `./install.sh --greetd-login`. Use
+`./install.sh --restore-login` to restore the display manager selected before
+installing the greetd integration. [greetd setup and recovery](integrations/greetd/README.md)
 
 Ryoku integration sources live in `integrations/ryostore/launcher` and `integrations/ryostore/lockscreen`. Export a reviewable catalogue checkout with:
 

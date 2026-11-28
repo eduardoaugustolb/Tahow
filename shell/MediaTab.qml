@@ -38,7 +38,7 @@ Item {
                 color: Theme.live
                 opacity: Hub.playing ? 0.55 : 0.12
                 scale: art.scale
-                Behavior on opacity { NumberAnimation { duration: 500 } }
+                Behavior on opacity { enabled: !Theme.reduced; NumberAnimation { duration: 500 } }
             }
             ArtImage {
                 id: art
@@ -46,7 +46,7 @@ Item {
                 radius: 22
                 source: Hub.artUrl
                 scale: Hub.playing ? 1 : 0.86
-                Behavior on scale { NumberAnimation { duration: 550; easing.type: Easing.OutBack; easing.overshoot: 1.5 } }
+                MotionTransition on scale {}
             }
         }
 

@@ -20,7 +20,7 @@ Item {
         anchors.fill: parent
         radius: height / 2
         color: root.active ? Theme.fill3 : ma.containsMouse ? Theme.fill2 : root.bg
-        Behavior on color { ColorAnimation { duration: 150 } }
+        Behavior on color { enabled: !Theme.reduced; ColorAnimation { duration: 150 } }
     }
     Icon {
         anchors.centerIn: parent
@@ -29,7 +29,7 @@ Item {
         fill: root.fill
         color: root.color
         scale: ma.pressed ? 0.78 : 1
-        Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutBack; easing.overshoot: 3 } }
+        MotionTransition on scale {}
     }
     MouseArea {
         id: ma

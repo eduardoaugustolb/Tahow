@@ -25,7 +25,7 @@ mkdirSync(themes, {recursive: true});
 const staged = mkdtempSync(`${themes}/.tahow-`);
 cpSync(`${root}/integrations/ryostore/lockscreen/content`, staged, {recursive: true});
 chmodSync(staged, 0o755);
-writeFileSync(`${staged}/theme.conf`, `[General]\nbackground=file://${directory}/wallpaper.png\nclock24h=true\n`);
+writeFileSync(`${staged}/theme.conf`, `[General]\nbackground=file://${directory}/wallpaper.png\nclock24h=true\nloginUser=${user}\n`);
 const destination = `${themes}/tahoe-shell`;
 if (existsSync(destination)) renameSync(destination, `${destination}.backup-${Date.now()}`);
 renameSync(staged, destination);

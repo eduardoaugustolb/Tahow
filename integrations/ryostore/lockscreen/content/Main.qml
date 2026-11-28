@@ -15,7 +15,7 @@ Rectangle {
     readonly property bool darkMaterial: root.live ? root.live.dark : true
     readonly property color materialTint: root.live ? root.live.materialTint : Material.base(darkMaterial)
     property date now: new Date()
-    property bool expanded: false
+    property bool expanded: !inSession
     property bool submitting: false
     property real unlockProgress: 0
     // Same motion table as the installed Dynamic Island Theme.qml.
@@ -32,11 +32,13 @@ Rectangle {
     }
     property string errorMessage: ""
     readonly property int sessionIndex: typeof sessionModel !== "undefined" && sessionModel.lastIndex >= 0 ? sessionModel.lastIndex : 0
-    readonly property string loginUser: typeof userModel !== "undefined" ? userModel.lastUser : ""
+    readonly property string loginUser: (typeof userModel !== "undefined" ? userModel.lastUser : "")
+        || userHelper.currentItem?.accountName
+        || (typeof config !== "undefined" ? String(config.loginUser || "") : "")
     readonly property bool fingerprintReady: inSession && sddm.fingerprintReady
     readonly property string displayName: userHelper.currentItem ? userHelper.currentItem.displayName : loginUser
     readonly property string avatarUrl: userHelper.currentItem ? userHelper.currentItem.avatarUrl : ""
-    readonly property bool clock24h: live ? live.use24h : false
+    readonly property bool clock24h: live ? live.use24h : typeof config !== "undefined" && String(config.clock24h) === "true"
 
     function submit() {
         if (submitting || !password.text.length || !loginUser.length) return
@@ -52,7 +54,8 @@ Rectangle {
         currentIndex: typeof userModel !== "undefined" ? Math.max(0, userModel.lastIndex) : 0
         delegate: Item {
             required property var model
-            property string displayName: model.realName || model.name || root.loginUser
+            property string accountName: model.name || ""
+            property string displayName: model.realName || accountName || root.loginUser
             property string avatarUrl: model.icon || ""
         }
     }
@@ -131,6 +134,11 @@ Rectangle {
         GlassClock {
             anchors.horizontalCenter: parent.horizontalCenter
             s: root.s
+            backdrop: wallpaperTexture
+            scene: root
+            options: key => root.live?.option(key)
+            tint: root.materialTint
+            fontFamily: root.live ? root.live.fontFamily : "Inter"
             text: Qt.formatTime(root.now, root.clock24h ? "HH:mm" : "h:mm")
         }
     }
@@ -214,6 +222,7 @@ Rectangle {
             }
             TextInput {
                 id: password; anchors.fill: parent
+                objectName: "passwordInput"
                 anchors.leftMargin: 13 * root.s; anchors.rightMargin: 34 * root.s
                 verticalAlignment: TextInput.AlignVCenter
                 color: "white"; font.family: root.live ? root.live.fontFamily : "Inter"; font.pixelSize: 13 * root.s

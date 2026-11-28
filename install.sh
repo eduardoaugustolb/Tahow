@@ -6,7 +6,7 @@ set -Eeuo pipefail
 #  Designed for macOS-grade aesthetics on Hyprland (.conf & CachyOS .lua)
 # ==============================================================================
 
-readonly VERSION="1.3.0"
+readonly VERSION="0.3.0"
 readonly REPO_URL="https://github.com/eduardoaugustolb/Tahow.git"
 readonly STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/tahow"
 readonly CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}"
@@ -30,7 +30,7 @@ MODE="install"
 case "${1:-}" in
     --update|-u)    MODE="update" ;;
     --uninstall)    MODE="uninstall" ;;
-    --login-screen|--restore-login) MODE="${1#--}" ;;
+    --login-screen|--greetd-login|--restore-login) MODE="${1#--}" ;;
     "") ;;
     *) printf "Opção desconhecida: %s\n" "$1" >&2; exit 2 ;;
 esac
@@ -129,28 +129,14 @@ start_tahow_shell() {
     return 0
 }
 
-# Mantém o autostart do Ryoku (config/autostart.lua) com o launcher desanexado.
+# A configuração modular abaixo inicia o Tahow no login.
 configure_ryoku_autostart() {
     local file="$HYPR_DIR/config/autostart.lua"
     [[ -f "$file" ]] || return 0
 
-    local launcher="${TAHOW_CONFIG_DIR//\'/\'\\\'\'}/bin/start-shell.sh"
-    local line tmp
-    printf -v line '    hl.exec_cmd("sh '\''%s'\''")' "$launcher"
-
-    # Remove entradas antigas (inclusive o `qs -p ... &` que prendia o shell ao
-    # terminal) e reinsere a canônica dentro do handler hyprland.start.
-    tmp=$(mktemp "${file}.XXXXXX")
-    awk -v line="$line" '
-        /hl\.exec_cmd/ && /tahow-shell\// { next }
-        { print }
-        !inserted && /hl\.on\([[:space:]]*"hyprland\.start"/ { print line; inserted = 1 }
-        END { if (!inserted) print line }
-    ' "$file" > "$tmp"
-    if cmp -s "$file" "$tmp"; then
-        rm -f "$tmp"
-    else
-        mv "$tmp" "$file"
+    local legacy='^[[:space:]]*hl\.exec_cmd\(.*tahow-shell/(shell\.qml|bin/start-shell\.sh)'
+    if grep -Eq "$legacy" "$file"; then
+        sed -i -E "\\@$legacy@d" "$file"
         success_item "Autostart do desktop atualizado em ${DIM}config/autostart.lua${RESET}"
     fi
 }
@@ -232,9 +218,153 @@ require_privileges() {
 # ------------------------------------------------------------------------------
 # Desinstalação (--uninstall)
 # ------------------------------------------------------------------------------
+nautilus_package_origin() {
+    local package="$1" original="$2" architecture="$3"
+    [[ -f "$package" ]] &&
+        [[ "$(pacman -Qp -- "$package" 2>/dev/null)" == "$original" ]] &&
+        [[ "$(LC_ALL=C pacman -Qip -- "$package" | sed -n 's/^Architecture *: //p')" == "$architecture" ]]
+}
+
+tahow_nautilus_installed() {
+    [[ "$(pacman -Qoq -- /usr/share/tahow/nautilus 2>/dev/null)" == nautilus ]]
+}
+
+backup_nautilus_package() {
+    local state="$1" original="$2" architecture="$3" cache archive
+    local -a caches
+    mapfile -t caches < <(pacman-conf CacheDir)
+    for cache in "${caches[@]}" "$state/download"; do
+        for archive in "$cache/nautilus-${original#nautilus }-$architecture".pkg.tar*; do
+            [[ "$archive" != *.sig && "$archive" != *.part ]] || continue
+            if nautilus_package_origin "$archive" "$original" "$architecture"; then
+                cp -- "$archive" "$state/original.pkg.tar" || return 1
+                if [[ -f "$archive.sig" ]]; then
+                    cp -- "$archive.sig" "$state/original.pkg.tar.sig" || return 1
+                fi
+                return 0
+            fi
+        done
+    done
+    return 1
+}
+
+install_tahow_nautilus() (
+    local state="$STATE_DIR/nautilus" package original current architecture reason metadata build
+    local recipe="$TAHOW_SRC/integrations/nautilus"
+    umask 077
+    mkdir -p "$state" || return 1
+    exec 9>"$state/lock"
+    flock 9 || return 1
+
+    build=$(mktemp -d "$state/build.XXXXXXXX") || return 1
+    trap 'rm -rf -- "$build"' EXIT
+    cp -- "$recipe/PKGBUILD" "$recipe/tahow.patch" "$build/" || return 1
+    (
+        cd "$build" || return 1
+        PKGDEST="$build" SRCDEST="$build" BUILDDIR="$build" makepkg --syncdeps --noconfirm 2>&1 | tee "$build/makepkg.log" && return 0
+
+        # Retry signature download failures using the other configured mirrors.
+        local host config="$build/pacman.conf" srcinfo missing_output status=0
+        host=$(sed -nE 's/.*\.pkg\.tar\.[^ ]+\.sig" [^ ]+ ([[:alnum:].-]+) : Maximum file size exceeded.*/\1/p' "$build/makepkg.log" | head -n 1)
+        [[ -n "$host" ]] || return 1
+        pacman-conf | awk -v host="$host" '
+            /^Server = / {
+                url = $3
+                sub(/^https?:\/\//, "", url)
+                sub(/[:\/].*$/, "", url)
+                if (url == host) next
+            }
+            { print }
+        ' > "$config" || return 1
+        srcinfo=$(makepkg --printsrcinfo) || return 1
+        local -a dependencies missing
+        mapfile -t dependencies < <(sed -nE 's/^[[:space:]]*(depends|makedepends) = (.+)$/\2/p' <<< "$srcinfo" | sort -u)
+        (("${#dependencies[@]}" > 0)) || return 1
+        # Pacman reports missing dependencies with status 127.
+        missing_output=$(pacman -T -- "${dependencies[@]}") || status=$?
+        [[ "$status" == 127 && -n "$missing_output" ]] || return 1
+        mapfile -t missing <<< "$missing_output"
+        warn_item "Tentando baixar as dependências do Nautilus pelos outros espelhos configurados."
+        sudo pacman --config "$config" -S --needed --asdeps --noconfirm -- "${missing[@]}" || return 1
+        PKGDEST="$build" SRCDEST="$build" BUILDDIR="$build" makepkg --syncdeps --noconfirm
+    ) || return 1
+    local -a packages=("$build"/nautilus-*.pkg.tar.*)
+    package="${packages[0]}"
+    [[ -f "$package" && "${#packages[@]}" == 1 ]] || return 1
+    current=$(pacman -Q nautilus 2>/dev/null || true)
+
+    if tahow_nautilus_installed; then
+        [[ -f "$state/restore" ]] || {
+            warn_item "A instalação do Nautilus Tahow está sem registro de restauração."
+            return 1
+        }
+    else
+        metadata=$(mktemp -d "$state/previous.XXXXXXXX") || return 1
+        original=${current:-absent}
+        reason=explicit
+        if [[ "$original" != absent ]]; then
+            architecture=$(LC_ALL=C pacman -Qi nautilus | sed -n 's/^Architecture *: //p') || return 1
+            [[ -n "$architecture" ]] || return 1
+            if pacman -Qd nautilus >/dev/null 2>&1; then reason=dependency; fi
+            if ! backup_nautilus_package "$metadata" "$original" "$architecture"; then
+                mkdir -p "$metadata/download" || return 1
+                if [[ "$(pacman -Sp --nodeps --print-format '%n %v' nautilus 2>/dev/null)" == "$original" ]]; then
+                    sudo pacman -Sw --nodeps --noconfirm --cachedir "$metadata/download" nautilus || return 1
+                fi
+                if ! backup_nautilus_package "$metadata" "$original" "$architecture"; then
+                    warn_item "Arquivo exato de $original ($architecture) indisponível para restauração. Nautilus atual preservado."
+                    return 1
+                fi
+            fi
+        else
+            architecture=
+        fi
+        printf '%s\n' "${metadata##*/}" "$original" "$architecture" "$reason" > "$state/restore.new" || return 1
+        mv -f -- "$state/restore.new" "$state/restore" || return 1
+    fi
+
+    [[ "$(pacman -Q nautilus 2>/dev/null || true)" == "$current" ]] || return 1
+    sudo pacman -U --noconfirm -- "$package" || return 1
+    success_item "Nautilus Tahow instalado."
+)
+
+restore_tahow_nautilus() (
+    local state="$STATE_DIR/nautilus" original architecture reason snapshot archive
+    local -a record
+    [[ -f "$state/restore" ]] || return 0
+    exec 9>"$state/lock"
+    flock 9 || return 1
+    [[ -f "$state/restore" ]] || return 0
+    mapfile -t record < "$state/restore" || return 1
+    [[ "${#record[@]}" == 4 && "${record[0]}" =~ ^previous\.[[:alnum:]]+$ ]] || return 1
+    snapshot="$state/${record[0]}"
+    original=${record[1]}
+    architecture=${record[2]}
+    reason=${record[3]}
+    [[ "$reason" == explicit || "$reason" == dependency ]] || return 1
+
+    if ! tahow_nautilus_installed; then
+        warn_item "O pacote do Nautilus mudou fora do Tahow. A versão atual foi preservada."
+    elif [[ "$original" == absent ]]; then
+        sudo pacman -R --noconfirm nautilus || return 1
+    else
+        archive="$snapshot/original.pkg.tar"
+        nautilus_package_origin "$archive" "$original" "$architecture" || return 1
+        local reason_flag=--asexplicit
+        [[ "$reason" != dependency ]] || reason_flag=--asdeps
+        sudo pacman -U --noconfirm "$reason_flag" -- "$archive" || return 1
+        success_item "Restaurado: $original."
+    fi
+    rm -f -- "$state/restore"
+)
+
 uninstall_tahow() {
     print_banner
     step "Removendo Tahow Shell"
+    if [[ -f "${STATE_DIR:-}/nautilus/restore" ]] && ! restore_tahow_nautilus; then
+        warn_item "Falha ao restaurar o Nautilus. O backup está em $STATE_DIR/nautilus. A desinstalação pode ser retomada."
+        exit 1
+    fi
 
     if command -v hyprctl &>/dev/null && [[ -f "$TAHOW_CONFIG_DIR/native/live-glass.so" ]]; then
         hyprctl plugin unload "$TAHOW_CONFIG_DIR/native/live-glass.so" >/dev/null 2>&1 || true
@@ -284,7 +414,7 @@ init_environment() {
 }
 
 install_dependencies() {
-    if [[ "$MODE" == "update" ]] && command -v dolphin >/dev/null && command -v kitty >/dev/null &&
+    if [[ "$MODE" == "update" ]] && command -v dolphin >/dev/null && command -v kitty >/dev/null && command -v go >/dev/null &&
         command -v xdg-open >/dev/null && command -v gtk-update-icon-cache >/dev/null && command -v wl-copy >/dev/null; then
         return 0
     fi
@@ -295,7 +425,7 @@ install_dependencies() {
 
     case "$distro" in
         cachyos|arch|endeavouros|manjaro)
-            local official_deps=(git jq rsync imagemagick papirus-icon-theme inter-font dolphin kitty xdg-utils qt6ct gtk-update-icon-cache wl-clipboard)
+            local official_deps=(base-devel git jq rsync imagemagick papirus-icon-theme inter-font dolphin kitty xdg-utils qt6ct gtk-update-icon-cache wl-clipboard go)
             run_with_spinner "Instalando pacotes oficiais via pacman ($distro)" \
                 sudo pacman -S --needed --noconfirm "${official_deps[@]}"
 
@@ -319,17 +449,17 @@ install_dependencies() {
             ;;
         fedora)
             run_with_spinner "Instalando pacotes base via dnf (Fedora)" \
-                sudo dnf install -y git jq rsync ImageMagick papirus-icon-theme rsms-inter-fonts dolphin kitty xdg-utils qt6ct gtk-update-icon-cache wl-clipboard
+                sudo dnf install -y git jq rsync ImageMagick papirus-icon-theme rsms-inter-fonts dolphin kitty xdg-utils qt6ct gtk-update-icon-cache wl-clipboard golang
             command -v qs &>/dev/null || MISSING_MANUAL_DEPS+=("quickshell")
             ;;
         ubuntu|debian|pop)
             run_with_spinner "Instalando pacotes base via apt ($distro)" \
-                bash -c "sudo apt-get update -qq && sudo apt-get install -y -qq git jq rsync imagemagick papirus-icon-theme fonts-inter dolphin kitty xdg-utils gtk-update-icon-cache wl-clipboard"
+                bash -c "sudo apt-get update -qq && sudo apt-get install -y -qq git jq rsync imagemagick papirus-icon-theme fonts-inter dolphin kitty xdg-utils gtk-update-icon-cache wl-clipboard golang-go"
             command -v qs &>/dev/null || MISSING_MANUAL_DEPS+=("quickshell")
             ;;
         *)
             warn_item "Distribuição '${distro}' em modo fallback genérico"
-            for bin in git jq magick qs dolphin kitty xdg-open gtk-update-icon-cache wl-copy; do
+            for bin in git jq magick qs dolphin kitty xdg-open gtk-update-icon-cache wl-copy go; do
                 command -v "$bin" &>/dev/null || MISSING_MANUAL_DEPS+=("$bin")
             done
             ;;
@@ -416,6 +546,20 @@ build_and_deploy_assets() {
         success_item "Arquivos do shell sincronizados em ${DIM}~/.config/tahow-shell/${RESET}"
     fi
 
+    if command -v go >/dev/null 2>&1 && [[ -f "$TAHOW_SRC/tools/gamekit/go.mod" ]]; then
+        mkdir -p "$TAHOW_CONFIG_DIR/bin"
+        run_with_spinner "Compilando Gamekit integrado ao Tahow" \
+            go -C "$TAHOW_SRC/tools/gamekit" build -buildvcs=false -trimpath -o "$TAHOW_CONFIG_DIR/bin/gamekit" ./cmd/gamekit
+        chmod 0755 "$TAHOW_CONFIG_DIR/bin/gamekit"
+        install -m 0755 "$TAHOW_SRC/shell/bin/tahow-game" "$TAHOW_CONFIG_DIR/bin/tahow-game"
+        mkdir -p "$HOME/.local/bin"
+        ln -sfn "$TAHOW_CONFIG_DIR/bin/tahow-game" "$HOME/.local/bin/tahow-game"
+        success_item "Gamekit instalado em ${DIM}$TAHOW_CONFIG_DIR/bin/gamekit${RESET}"
+        success_item "Atalho Steam disponível em ${DIM}~/.local/bin/tahow-game${RESET}"
+    else
+        warn_item "Go não encontrado; Gamekit não foi compilado"
+    fi
+
     # Calibra óptica Liquid Glass padrão se o usuário ainda não tiver settings.json
     if [[ ! -e "$TAHOW_CONFIG_DIR/settings.json" && ! -e "$CONFIG_DIR/tahoe-shell/settings.json" ]]; then
         cat << 'EOF' > "$TAHOW_CONFIG_DIR/settings.json"
@@ -488,7 +632,7 @@ if not config or config == "" then config = os.getenv("HOME") .. "/.config" end
 local shell = (config .. "/tahow-shell/shell.qml"):gsub("'", "'\\''")
 local ipc = "qs -p '" .. shell .. "' ipc call tahoe "
 hl.bind("SUPER + Space", hl.dsp.exec_cmd(ipc .. "launcher"))
-hl.bind("SUPER + SHIFT + Space", hl.dsp.exec_cmd(ipc .. "settings"))
+hl.bind("SUPER + SHIFT + Space", hl.dsp.exec_cmd(ipc .. "applications"), { description = "Spotlight applications" })
 EOF
         fi
         # Upgrade generated actions without changing personalized keys.
@@ -497,14 +641,18 @@ EOF
             -e "s@^local ipc = \"sh \"( \.\. shell:gsub\(\"/shell%\.qml\\\$\", \"/bin/shortcut-ipc\.sh\"\) \.\.) \" \"\$@local ipc = \"sh '\"\1 \"' \"@" \
             -e 's/(hl\.dsp\.exec_cmd\(ipc \.\. "launcher"\))\)$/\1, { description = "Spotlight" })/' \
             -e 's/(hl\.dsp\.exec_cmd\(ipc \.\. "settings"\))\)$/\1, { description = "Open preferences" })/' \
+            -e '/^hl\.bind\("SUPER \+ SHIFT \+ Space", hl\.dsp\.exec_cmd\(ipc \.\. "settings"\), \{ description = "Open preferences" \}\)$/s/"settings".*"Open preferences"/"applications"), { description = "Spotlight applications"/' \
             "$shortcuts"
         if grep -q '^local ipc = ' "$shortcuts"; then
             while read -r key action description; do
-                if ! grep -Eiq '^[[:space:]]*[^-[:space:]].*("SUPER[[:space:]]*[+][[:space:]]*'"$key"'"|ipc \.\. "'"$action"'")' "$shortcuts"; then
+                if ! grep -Eiq '^[[:space:]]*hl\.bind[[:space:]]*\(.*("SUPER[[:space:]]*[+][[:space:]]*'"$key"'"|ipc \.\. "'"$action"'")' "$shortcuts"; then
                     printf '\nhl.bind("SUPER + %s", hl.dsp.exec_cmd(ipc .. "%s"), { description = "%s" })\n' \
                         "$key" "$action" "$description" >> "$shortcuts"
                 fi
-            done <<< $'V clipboard Clipboard\nperiod emojis Emojis\nE files Files'
+            done <<< $'V clipboard Clipboard\nperiod emojis Emojis\nE files Files\ncomma settings Open preferences'
+        fi
+        if grep -Fq 'hl.bind("SUPER + E", hl.dsp.exec_cmd(ipc .. "files")' "$shortcuts" && ! grep -Fxq 'hl.unbind("SUPER + E")' "$shortcuts"; then
+            sed -i '/^hl.bind("SUPER + E", hl.dsp.exec_cmd(ipc .. "files")/i\hl.unbind("SUPER + E")' "$shortcuts"
         fi
         sed -i '/^hl.bind("Print",.*grim .*wl-copy.*description = "Screenshot"/c\hl.bind("Print", hl.dsp.exec_cmd(ipc .. "capture"), { description = "Screenshot" })' "$shortcuts"
         if [[ -s "$shortcuts" ]] && ! grep -Eiq '^[[:space:]]*hl\.bind[[:space:]]*\([[:space:]]*"Print"' "$shortcuts"; then
@@ -528,10 +676,7 @@ hl.bind("SUPER + Right", hl.dsp.focus({ workspace = "r+1" }))
 hl.bind("SUPER + SHIFT + Left", hl.dsp.window.move({ workspace = "r-1", follow = true }))
 hl.bind("SUPER + SHIFT + Right", hl.dsp.window.move({ workspace = "r+1", follow = true }))
 hl.bind("SUPER + F", hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" }))
-hl.bind("ALT + Tab", function()
-    hl.dispatch(hl.dsp.window.cycle_next())
-    hl.dispatch(hl.dsp.window.alter_zorder({ mode = "top" }))
-end)
+hl.bind("ALT + Tab", hl.dsp.focus({ last = true }), { description = "Switch windows" })
 EOF
         fi
         if [[ ! -e "$HYPR_DIR/tahow/workspace-shortcuts.lua" ]]; then
@@ -557,9 +702,23 @@ EOF
             -e 's/(hl\.dsp\.window\.fullscreen\(\{ mode = "fullscreen", action = "toggle" \}\))\)$/\1, { description = "Toggle fullscreen" })/' \
             -e '/hl\.dispatch\(hl\.dsp\.window\.alter_zorder\(\{ mode = "top" \}\)\)/ {n; s/^end\)$/end, { description = "Switch windows" })/; }' \
             "$HYPR_DIR/tahow/window-shortcuts.lua"
+        sed -i '/^hl\.bind("ALT + Tab", function()$/ { N; N; N; s/^hl\.bind("ALT + Tab", function()\n    hl\.dispatch(hl\.dsp\.window\.cycle_next())\n    hl\.dispatch(hl\.dsp\.window\.alter_zorder({ mode = "top" }))\nend, { description = "Switch windows" })$/hl.bind("ALT + Tab", hl.dsp.focus({ last = true }), { description = "Switch windows" })/; }' \
+            "$HYPR_DIR/tahow/window-shortcuts.lua"
         sed -E -i \
             's/(hl\.dsp\.focus\(\{ workspace = tostring\(workspace\) \}\))\)$/\1, { description = "Go to workspace " .. workspace })/' \
             "$HYPR_DIR/tahow/workspace-shortcuts.lua"
+        local key file
+        for file in "$shortcuts" "$HYPR_DIR/tahow/window-shortcuts.lua"; do
+            while IFS= read -r key; do
+                if ! grep -Fxq "hl.unbind(\"$key\")" "$file"; then
+                    sed -i "/^hl\.bind(\"$key\",/i\\hl.unbind(\"$key\")" "$file"
+                fi
+            done < <(sed -nE 's/^hl\.bind\("([[:alnum:] +:_-]+)", (hl\.dsp\.(focus|window\.(move|fullscreen))\(|function\(\)|hl\.dsp\.exec_cmd\(ipc \.\. "(applications|settings|clipboard|emojis|capture|files)"\)).*/\1/p' "$file" | sort -u)
+        done
+        local workspace_shortcuts="$HYPR_DIR/tahow/workspace-shortcuts.lua"
+        if ! grep -Fq 'hl.unbind("SUPER + code:" .. (9 + workspace))' "$workspace_shortcuts"; then
+            sed -i '/^    hl\.bind("SUPER + " \.\. (workspace % 10), hl\.dsp\.focus({ workspace = tostring(workspace) })/i\    hl.unbind("SUPER + " .. (workspace % 10))\n    hl.unbind("SUPER + code:" .. (9 + workspace))' "$workspace_shortcuts"
+        fi
         cat << 'EOF' > "$HYPR_DIR/tahow/init.lua"
 -- Tahow Liquid Glass & Spring Physics (Auto-generated)
 hl.curve("tahowSpring", { type = "spring", mass = 1, stiffness = 360, dampening = 24 })
@@ -635,10 +794,14 @@ EOF
             cat << EOF > "$HYPR_DIR/tahow/shortcuts.conf"
 # Edit the key combinations here and reload Hyprland.
 bind = SUPER, Space, exec, qs -p '$shell_path' ipc call tahoe launcher
-bind = SUPER SHIFT, Space, exec, qs -p '$shell_path' ipc call tahoe settings
+bindd = SUPER SHIFT, Space, Spotlight applications, exec, sh '${shell_path%/shell.qml}/bin/shortcut-ipc.sh' applications
 EOF
         fi
         if [[ -s "$shortcuts" ]]; then
+            sed -E -i \
+                -e "s@^bind = SUPER SHIFT, Space, exec, qs -p '(.+)/shell.qml' ipc call tahoe settings\$@bindd = SUPER SHIFT, Space, Spotlight applications, exec, sh '\1/bin/shortcut-ipc.sh' applications@" \
+                -e '/^bindd = SUPER SHIFT, Space, Open preferences, exec, sh .*\/bin\/shortcut-ipc\.sh.* settings$/s/Open preferences,(.*) settings$/Spotlight applications,\1 applications/' \
+                "$shortcuts"
             sed -i '/^bindd = , Print, Screenshot, exec, .*grim .*wl-copy/d' "$shortcuts"
             if ! grep -Eiq '^[[:space:]]*bind[^=]*=[[:space:]]*,[[:space:]]*Print[[:space:]]*,' "$shortcuts"; then
                 printf "\nbindd = , Print, Screenshot, exec, sh '%s/bin/shortcut-ipc.sh' capture\n" "${shell_path%/shell.qml}" >> "$shortcuts"
@@ -648,7 +811,10 @@ EOF
                     printf "\nbindd = SUPER, %s, %s, exec, sh '%s/bin/shortcut-ipc.sh' %s\n" \
                         "$key" "$description" "${shell_path%/shell.qml}" "$action" >> "$shortcuts"
                 fi
-            done <<< $'V clipboard Clipboard\nperiod emojis Emojis\nE files Files'
+            done <<< $'V clipboard Clipboard\nperiod emojis Emojis\nE files Files\ncomma settings Open preferences'
+        fi
+        if grep -Eq '^bindd? = SUPER, E,.*shortcut-ipc.sh.* files$' "$shortcuts" && ! grep -Fxq 'unbind = SUPER, E' "$shortcuts"; then
+            sed -i '/^bindd\? = SUPER, E,.*shortcut-ipc.sh.* files$/i\unbind = SUPER, E' "$shortcuts"
         fi
         if [[ ! -e "$HYPR_DIR/tahow/window-shortcuts.conf" ]]; then
             cat << 'EOF' > "$HYPR_DIR/tahow/window-shortcuts.conf"
@@ -657,8 +823,7 @@ bind = SUPER, Right, workspace, r+1
 bind = SUPER SHIFT, Left, movetoworkspace, r-1
 bind = SUPER SHIFT, Right, movetoworkspace, r+1
 bind = SUPER, F, fullscreen, 0
-bind = ALT, Tab, cyclenext
-bind = ALT, Tab, alterzorder, top
+bindd = ALT, Tab, Switch windows, focuscurrentorlast,
 EOF
         fi
         local workspace workspace_shortcuts="$HYPR_DIR/tahow/workspace-shortcuts.conf"
@@ -685,9 +850,23 @@ EOF
             -e 's/^bind( = [^,]+, [^,]+), fullscreen, 0$/bindd\1, Toggle fullscreen, fullscreen, 0/' \
             -e 's/^bind( = [^,]+, [^,]+), cyclenext$/bindd\1, Switch windows, cyclenext,/' \
             "$HYPR_DIR/tahow/window-shortcuts.conf"
+        sed -i '/^bindd = ALT, Tab, Switch windows, cyclenext,$/ { N; s/^bindd = ALT, Tab, Switch windows, cyclenext,\nbind = ALT, Tab, alterzorder, top$/bindd = ALT, Tab, Switch windows, focuscurrentorlast,/; }' \
+            "$HYPR_DIR/tahow/window-shortcuts.conf"
         sed -E -i 's/^bind( = [^,]+, [^,]+), workspace, ([0-9]+)$/bindd\1, Go to workspace \2, workspace, \2/' \
             "$HYPR_DIR/tahow/workspace-shortcuts.conf"
+        local file chord
+        for file in "$shortcuts" "$HYPR_DIR/tahow/window-shortcuts.conf"; do
+            while IFS= read -r chord; do
+                if ! grep -Fxq "unbind = $chord" "$file"; then
+                    sed -i "0,/^bindd\? = $chord,/s//unbind = $chord\\n&/" "$file"
+                fi
+            done < <(sed -nE 's/^bindd? = ([[:alnum:] ]*, [[:alnum:] :_-]+), .*([, ](launcher|applications|settings|clipboard|emojis|capture|files)$|, (workspace|movetoworkspace|fullscreen|cyclenext|focuscurrentorlast),.*$)/\1/p' "$file" | sort -u)
+        done
         for workspace in {1..10}; do
+            if ! grep -Fxq "unbind = SUPER, code:$((9 + workspace))" "$workspace_shortcuts"; then
+                sed -i "/^bindd = SUPER, $((workspace % 10)), Go to workspace $workspace, workspace, $workspace\$/i\\unbind = SUPER, $((workspace % 10))\nunbind = SUPER, code:$((9 + workspace))" \
+                    "$workspace_shortcuts"
+            fi
             if ! grep -Fxq "unbind = SUPER SHIFT, code:$((9 + workspace))" "$workspace_shortcuts"; then
                 sed -i "/^bindd = SUPER SHIFT, code:$((9 + workspace)), Move window to workspace $workspace, movetoworkspace, $workspace\$/i\unbind = SUPER SHIFT, $((workspace % 10))\nunbind = SUPER SHIFT, code:$((9 + workspace))" \
                     "$workspace_shortcuts"
@@ -799,16 +978,31 @@ print_summary() {
 # ------------------------------------------------------------------------------
 # Execução
 # ------------------------------------------------------------------------------
-if [[ "$MODE" == "login-screen" || "$MODE" == "restore-login" ]]; then
+configure_sddm_login() {
+    local source_dir="$1" bun_bin
+    if ! bun_bin="$(command -v bun)"; then
+        warn_item "Instale Bun para configurar o login do Tahow."
+        return 1
+    fi
+    sudo "$bun_bin" "$source_dir/tools/install-login.ts" --user "$(id -un)"
+}
+
+if [[ "$MODE" == "login-screen" || "$MODE" == "greetd-login" || "$MODE" == "restore-login" ]]; then
     if ! bun_bin="$(command -v bun)"; then
         warn_item "Instale Bun para configurar o login do Tahow."
         exit 1
     fi
     script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-    if [[ ! -f "$script_dir/tools/install-tahow-login.ts" ]]; then
+    login_installer=install-tahow-login.ts
+    [[ "$MODE" != "login-screen" ]] || login_installer=install-login.ts
+    if [[ ! -f "$script_dir/tools/$login_installer" ]]; then
         mkdir -p "$STATE_DIR"
         sync_repository
         script_dir="$TAHOW_SRC"
+    fi
+    if [[ "$MODE" == "login-screen" ]]; then
+        configure_sddm_login "$script_dir"
+        exit 0
     fi
     login_action=--install
     [[ "$MODE" != "restore-login" ]] || login_action=--restore
@@ -834,4 +1028,21 @@ else
     warn_item "Perfil WhiteSur indisponível; o Tahow mantém os ícones atuais"
 fi
 configure_hyprland
+case "$(readlink /etc/systemd/system/display-manager.service)" in
+    sddm.service|*/sddm.service)
+        step "Configurando o tema Tahow no SDDM"
+        configure_sddm_login "$TAHOW_SRC"
+        ;;
+esac
+if command -v pacman >/dev/null; then
+    step "Instalando Nautilus Tahow"
+    if ! command -v makepkg >/dev/null; then
+        warn_item "makepkg é necessário para empacotar o Nautilus Tahow."
+        exit 1
+    fi
+    if ! install_tahow_nautilus; then
+        warn_item "Falha na instalação do Nautilus Tahow. As informações de recuperação ficam em $STATE_DIR/nautilus."
+        exit 1
+    fi
+fi
 print_summary

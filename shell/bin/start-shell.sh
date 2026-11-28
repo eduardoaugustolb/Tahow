@@ -20,11 +20,29 @@ else
     exit 127
 fi
 
+# A serving instance is one that answers IPC. `qs list` reports any instance
+# whose process is alive — including one that is mid-shutdown — and its exit
+# code says nothing at all, so neither signal can decide alone.
 running() {
-    "$qs_bin" list -p "$config" >/dev/null 2>&1
+    "$qs_bin" -p "$config" ipc show >/dev/null 2>&1
 }
 
-if running; then
+# An instance that was just killed keeps serving IPC for a few hundred
+# milliseconds while it shuts down, so a single positive answer says
+# nothing. Trust it only when it is still there a second later: a healthy
+# instance keeps answering, a dying one goes dark. Measured shutdown is
+# ~0.3 s, so 1 s covers it with margin.
+settled() {
+    running || return 1
+    sleep 1
+    running
+}
+
+alive() {
+    "$qs_bin" list -p "$config" 2>/dev/null | grep -q '^Instance '
+}
+
+if settled; then
     exit 0
 fi
 
@@ -33,21 +51,36 @@ if [ -z "${QS_ICON_THEME:-}" ] && [ -f "$icons" ]; then
     export QS_ICON_THEME=Tahow-WhiteSur
 fi
 
-if "$qs_bin" --help 2>&1 | grep -q -- '--daemonize'; then
-    "$qs_bin" -n -d -p "$config" >/dev/null 2>&1 || true
-else
-    # Older builds: a session of our own is what protects the shell from the
-    # caller's terminal, so `setsid` is required here rather than `disown`.
-    setsid "$qs_bin" -n -p "$config" >/dev/null 2>&1 </dev/null &
-fi
+daemonize() {
+    if "$qs_bin" --help 2>&1 | grep -q -- '--daemonize'; then
+        "$qs_bin" -n -d -p "$config" >/dev/null 2>&1 || true
+    else
+        # Older builds: a session of our own is what protects the shell from the
+        # caller's terminal, so `setsid` is required here rather than `disown`.
+        setsid "$qs_bin" -n -p "$config" >/dev/null 2>&1 </dev/null &
+    fi
+}
 
-attempt=0
-while [ "$attempt" -lt 50 ]; do
-    if running; then
+# Starting is a small state machine, because the previous instance may still
+# be shutting down: for a while its process is alive (so `qs list` reports it
+# and `-n` refuses with "An instance of this configuration is already
+# running.") but it no longer serves IPC. So: finish as soon as an instance
+# answers IPC, keep waiting while something is alive (it is either starting
+# up or shutting down — spawning a competitor would race it), and (re)start
+# only when nothing is alive. A healthy start registers and begins serving
+# in about a second, so the 5 s re-arm delay never double-spawns.
+last_spawn=0
+deadline=$(( $(date +%s) + 60 ))
+while [ "$(date +%s)" -lt "$deadline" ]; do
+    if settled; then
         exit 0
     fi
-    sleep 0.1
-    attempt=$((attempt + 1))
+    now=$(date +%s)
+    if ! alive && [ $((now - last_spawn)) -ge 5 ]; then
+        daemonize
+        last_spawn=$now
+    fi
+    sleep 0.25
 done
 
 printf 'start-shell: Tahow Shell did not start; check `%s log`\n' "$qs_bin" >&2

@@ -21,13 +21,13 @@ Item {
     transform: [
         Translate {
             y: root.shown ? 0 : -40
-            Behavior on y { SpringAnimation { spring: Theme.spring; damping: Math.min(1, Theme.damping + 0.12) } }
+            MotionTransition on y {}
         },
         Scale {
             origin.x: root.width / 2
             xScale: root.shown ? 1 : 0.96
             yScale: xScale
-            Behavior on xScale { SpringAnimation { spring: Theme.spring; damping: Math.min(1, Theme.damping + 0.12) } }
+            MotionTransition on xScale {}
         }
     ]
     Behavior on opacity { NumberAnimation { duration: Theme.reduced ? 1 : 220; easing.type: Config.island.easing } }
@@ -105,8 +105,8 @@ Item {
                 radius: 15
                 color: root.confirmClear ? Qt.rgba(1, 1, 1, 0.3) : Qt.rgba(1, 1, 1, 0.16)
                 clip: true
-                Behavior on width { SpringAnimation { spring: 5; damping: 0.42 } }
-                Behavior on color { ColorAnimation { duration: 150 } }
+                MotionTransition on width {}
+                Behavior on color { enabled: !Theme.reduced; ColorAnimation { duration: 150 } }
                 Icon { anchors.centerIn: parent; visible: !root.confirmClear; text: "close"; size: 16; weight: 700; color: "#ffffff" }
                 Txt { id: clrTxt; anchors.centerIn: parent; visible: root.confirmClear; sourceText: "Clear"; size: 13; weight: Font.DemiBold; color: "#ffffff" }
                 Timer { id: clrReset; interval: 3000; onTriggered: root.confirmClear = false }
@@ -151,8 +151,8 @@ Item {
         boundsBehavior: Flickable.DragOverBounds
         model: Notifs.groups
         ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded; width: 4 }
-        add: Transition { NumberAnimation { properties: "opacity"; from: 0; to: 1; duration: 220 } }
-        displaced: Transition { NumberAnimation { properties: "y"; duration: 260; easing.type: Config.island.easing } }
+        add: Transition { NumberAnimation { properties: "opacity"; from: 0; to: 1; duration: Theme.fast } }
+        displaced: Transition { NumberAnimation { properties: "y"; duration: Theme.med; easing.type: Config.island.easing } }
 
         delegate: Item {
             id: grp
@@ -162,7 +162,7 @@ Item {
             readonly property bool open: !multi || root.isOpen(g.key)
             width: list.width
             height: open ? openCol.implicitHeight : stackTop.implicitHeight + Math.min(g.items.length - 1, 2) * 8
-            ResizeTransition on height {}
+            MotionTransition on height {}
 
             // collapsed stack: the newest card with slivers of the others underneath
             Item {

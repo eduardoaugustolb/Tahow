@@ -99,8 +99,8 @@ PanelWindow {
         anchors.bottomMargin: 32
         width: content.implicitWidth + 36
         height: content.implicitHeight + 36
-        ResizeTransition on width {}
-        ResizeTransition on height {}
+        MotionTransition on width {}
+        MotionTransition on height {}
 
         Glass {
             anchors.fill: parent

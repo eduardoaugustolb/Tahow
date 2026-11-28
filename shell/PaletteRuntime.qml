@@ -23,6 +23,7 @@ Scope {
     }
     Connections {
         target: Host
+        function onOpenFolderRequested(folder) { desktopApps.openFolder(folder); }
         function onOpenDesktopAppRequested(app) {
             root.openDesktopApp(app);
         }
@@ -32,9 +33,11 @@ Scope {
         target: "tahoe"
         function launcher(): void { root.toggle(""); }
         function openLauncher(mon: string): void { root.show(mon); }
+        function applications(): void { openApplications(""); }
         function openApplications(mon: string): void { if (Config.s.paletteEnabled) commandPalette.show(mon, true); }
         function openApp(app: string): void { root.openDesktopApp(app); }
         function files(): void { root.openDesktopApp("files"); }
+        function missionControl(): void { commandPalette.showOverview(""); }
         function closeLauncher(): void { root.hide(); }
         function state(): string { return JSON.stringify(commandPalette.stateDump()); }
     }

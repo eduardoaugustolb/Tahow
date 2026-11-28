@@ -7,6 +7,7 @@ node_modules/
 *.qslog
 .cache/
 artifacts/
+/nautilus/
 # prowl-agent: derived state
 .prowl/index.db*
 .prowl/cache/

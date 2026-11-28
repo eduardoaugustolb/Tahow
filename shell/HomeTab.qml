@@ -35,7 +35,7 @@ Item {
         radius: 14
         color: Theme.alpha(tint, scMa.containsMouse ? 0.95 : 0.85)
         scale: scMa.pressed ? 0.94 : 1
-        Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack; easing.overshoot: 2.5 } }
+        MotionTransition on scale {}
         Icon { x: 9; y: 7; text: sc.icon; size: 16; fill: 1; color: "#ffffff" }
         Txt { x: 9; anchors.bottom: parent.bottom; anchors.bottomMargin: 6; sourceText: sc.label; size: 10.5; weight: Font.DemiBold; color: "#ffffff" }
         MouseArea { id: scMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sc.clicked() }

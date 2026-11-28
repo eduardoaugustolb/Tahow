@@ -281,10 +281,6 @@ Singleton {
 
     // ═══════════════════════════ MOTION ══════════════════════════
     readonly property bool reduced: Config.island.motion === "reduced"
-    function springFor(motion) { return ({ gentle: 3.0, balanced: 3.6, bouncy: 4.2, reduced: 7 })[motion] || 3.6; }
-    function dampingFor(motion) { return ({ gentle: 0.42, balanced: 0.30, bouncy: 0.21, reduced: 1.0 })[motion] || 0.3; }
-    readonly property real spring: springFor(Config.island.motion)
-    readonly property real damping: dampingFor(Config.island.motion)
     readonly property int fast: reduced ? 1 : Math.max(1, Config.island.fastDuration)
     readonly property int med: reduced ? 1 : Math.max(1, Config.island.mediumDuration)
 }

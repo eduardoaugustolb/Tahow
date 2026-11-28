@@ -21,7 +21,7 @@ Item {
         color: rowMa.containsMouse ? Theme.fill2 : Theme.fill
         border.width: 1
         border.color: Theme.glass ? Qt.rgba(1, 1, 1, Theme.dark ? 0.12 : 0.42) : "transparent"
-        Behavior on color { ColorAnimation { duration: 140 } }
+        Behavior on color { enabled: !Theme.reduced; ColorAnimation { duration: 140 } }
     }
     MouseArea {
         id: rowMa
@@ -38,8 +38,8 @@ Item {
         width: 36; height: 36; radius: 18
         color: root.active ? root.activeColor : circMa.containsMouse ? Theme.fill3 : Theme.fill2
         scale: circMa.pressed ? 0.88 : 1
-        Behavior on color { ColorAnimation { duration: 220 } }
-        Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutBack; easing.overshoot: 2.6 } }
+        Behavior on color { enabled: !Theme.reduced; ColorAnimation { duration: 220 } }
+        MotionTransition on scale {}
         Icon {
             anchors.centerIn: parent
             text: root.icon

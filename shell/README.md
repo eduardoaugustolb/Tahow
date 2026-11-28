@@ -59,15 +59,27 @@ Standard Ryoku launcher and lock actions select the companion products. IPC:
 
 In **Appearance**, set **Icon style** to Default, Dark, Clear or Tinted for Spotlight and the application grid. Files and Calendar follow Tahow’s appearance and accent. Terminal opens Kitty with matching colors when installed, or uses the available system terminal. Kitty overrides apply only to the launched process.
 
+Gamekit is bundled under `tools/gamekit`, compiled by the installer to `~/.config/tahow-shell/bin/gamekit`, and available as **Gamekit** in Spotlight. The installer adds `~/.local/bin/tahow-game`, a shortcut for `gamekit boost` that signals active game sessions to Tahow. Use `tahow-game %command%` in Steam launch options.
+
 Shortcuts reads all effective categories from `ryoku-hub keybinds` and supports search. Mouse/keyboard gestures and Tahoe IPC are shown separately. Removed Hyprland GlobalShortcut bindings are not advertised.
 
-In Spotlight, **Ctrl + 1** opens Applications, **Ctrl + 2** opens Recent files, **Ctrl + 3** opens Actions, and **Ctrl + 4** opens Clipboard. Recent files come from the desktop's `recently-used.xbel` list. Clipboard results appear after you choose **Show history** in the Tahow input panel. Selecting one copies the item to the clipboard. Actions and Clipboard use the full Tahow shell runtime.
+In Spotlight, **Ctrl + 1** opens Applications, **Ctrl + 2** opens Files, **Ctrl + 3** opens Actions, and **Ctrl + 4** opens Clipboard. Recent files come from the desktop's `recently-used.xbel` list. Selecting a clipboard result copies the item to the clipboard. Actions and Clipboard use the full Tahow shell runtime.
 
-Spotlight search ranks apps, recent files and actions by name and available metadata. Type arithmetic such as `(12 + 8) / 4` for a live result. Press Enter to copy it via `wl-copy`. Type a URL to open it, select **Search the web** under the local results, or prefix a query with `?` to search DuckDuckGo directly. The default browser opens only when you select a web result.
+The Files tab shows recent files when the search field is empty. With a query, it searches names in Desktop, Documents, Downloads, Pictures, Music and Videos under the home directory. The same matches appear in the main search. The scan skips hidden entries and symlinks and limits the time and number of results per query. Local search uses Bun.
+
+Select a file in Spotlight or the built-in Files app and press **Space** to open Quick Look. In Spotlight, use **Ctrl + Space** to preview the highlighted result while typing, or move to a result with the arrow keys and press **Space**. **Esc** dismisses the preview and **Enter** opens the file. Quick Look supports images, common text formats, and the first page of a PDF. Text previews use Bun and PDF previews also use `pdftoppm` from Poppler.
+
+On Hyprland, **Ctrl + 5** opens Mission Control from Spotlight. It groups open windows by workspace and lets you switch to either a window or a workspace. It is also available via `qs -c shell ipc call tahoe missionControl`.
+
+The island's privacy indicators use green for camera, orange for microphone and red for screen recording. Hover a dot to see its label. Detection covers accessible V4L2 camera devices, PulseAudio-compatible microphone streams and the recording tools detected by the shell.
+
+Spotlight search ranks apps, files and actions by name and available metadata. Type arithmetic such as `(12 + 8) / 4` for a live result. Press Enter to copy it via `wl-copy`. Type a URL to open it, select **Search the web** under the local results, or prefix a query with `?` to search DuckDuckGo directly. The default browser opens only when you select a web result.
+
+The standalone Hyprland installer binds **Super + Shift + Space** to the Spotlight application grid and **Super + ,** to Tahow settings. **Super + Space** opens standard Spotlight search.
 
 The standalone Hyprland installer creates **Super + E** for Files, **Super + V** for Clipboard and **Super + .** for Emojis on install and update when those combinations are free in the Tahow shortcut file. Clipboard and Emojis share a panel with a keyboard tab for Brazilian Portuguese letters and accents. For manual bindings, use `sh ~/.config/tahow-shell/bin/shortcut-ipc.sh` with `files`, `clipboard` or `emojis`.
 
-Typing, emoji insertion and the current clipboard’s paste button use `wtype` and require a compositor with Wayland virtual keyboard support. After you choose **Show history**, Tahow reads existing `cliphist` entries and records copied images until the shell closes. Image previews use ImageMagick. Clicking a history item restores it to the Wayland clipboard using `wl-copy` from `wl-clipboard`.
+Typing, emoji insertion and the current clipboard’s paste button use `wtype` and require a compositor with Wayland virtual keyboard support. Tahow records copied text and images in `cliphist` from shell startup, including while the panel is closed. The panel reads saved entries when opened. Image previews use ImageMagick. Clicking a history item restores it to the Wayland clipboard using `wl-copy` from `wl-clipboard`.
 
 The panel uses its own material and appearance preferences under **Input panel**, with General as the default. It uses the native Hyprland glass plugin when available. With screen capture enabled and no compatible plugin, it takes a single pre-opening snapshot. Otherwise it uses the simulated material. The emoji tab uses Keymoji's catalog, Portuguese and English search, and a session-only Recent category. It prefers the locally available Apple Color Emoji font and otherwise uses the system emoji font.
 

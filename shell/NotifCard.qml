@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Window
 import Quickshell.Widgets
 
 // One Apple-style notification.
@@ -14,6 +15,7 @@ Item {
     id: root
     property var notif: null
     property string variant: "banner"
+    property bool preview: false
     property bool showActions: false             // island variant: hover expands
     property bool expanded: false
     readonly property bool open: bare ? showActions : expanded
@@ -63,14 +65,15 @@ Item {
     }
     ParallelAnimation {
         id: fly
-        NumberAnimation { id: flyX; target: root; property: "dragX"; duration: 250; easing.type: Easing.InCubic }
-        NumberAnimation { id: flyY; target: root; property: "dragY"; duration: 250; easing.type: Easing.InCubic }
+        NumberAnimation { id: flyX; target: root; property: "dragX"; duration: Theme.fast; easing.type: Easing.InCubic }
+        NumberAnimation { id: flyY; target: root; property: "dragY"; duration: Theme.fast; easing.type: Easing.InCubic }
         onFinished: root.flyClear ? root.cleared() : root.hidden()
     }
     ParallelAnimation {
         id: back
-        NumberAnimation { target: root; property: "dragX"; to: root.revealed ? -root.revealW : 0; duration: 420; easing.type: Easing.OutBack; easing.overshoot: 1.05 }
-        NumberAnimation { target: root; property: "dragY"; to: 0; duration: 420; easing.type: Easing.OutBack; easing.overshoot: 1.05 }
+        readonly property int curve: Config.island.motion === "bouncy" ? Easing.OutBack : Config.island.easing
+        NumberAnimation { target: root; property: "dragX"; to: root.revealed ? -root.revealW : 0; duration: Theme.med; easing.type: back.curve }
+        NumberAnimation { target: root; property: "dragY"; to: 0; duration: Theme.med; easing.type: back.curve }
     }
     function settle() {
         const w = width;
@@ -101,7 +104,7 @@ Item {
         Glass { anchors.fill: parent; radius: 20; tint: rvb.tint; shadow: false }
         Txt { anchors.centerIn: parent; sourceText: rvb.label; size: 13.5; weight: Font.DemiBold; color: rvb.textColor }
         scale: rvbMa.pressed ? 0.94 : 1
-        Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
+        MotionTransition on scale {}
         MouseArea { id: rvbMa; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: rvb.clicked() }
     }
     Row {
@@ -134,11 +137,13 @@ Item {
         opacity: !root.isBanner ? 1
             : 1 - Math.min(0.9, Math.max(Math.abs(root.dragX) / (root.width * 0.9), -root.dragY / (height * 1.3)))
         scale: root.isBanner && root.dragY > 0 ? 1 + root.dragY / 1200 : 1
-        ResizeTransition on height {}
+        MotionTransition on height {}
 
         Glass {
             anchors.fill: parent
             visible: !root.bare
+            useCompositor: !root.preview
+            texture: root.preview ? null : Host.backdrops[Screen.name] || null
             radius: root.isBanner ? 24 : 22
             tint: Theme.card
             shadowBlur: root.isBanner ? 28 : 16
@@ -288,13 +293,13 @@ Item {
                             weight: Font.Normal
                             color: Theme.fg2
                             opacity: meta.chevOn ? 0 : 1
-                            Behavior on opacity { NumberAnimation { duration: 140 } }
+                            Behavior on opacity { enabled: !Theme.reduced; NumberAnimation { duration: 140 } }
                         }
                         Rectangle {
                             id: chev
                             visible: opacity > 0.01
                             opacity: meta.chevOn ? 1 : 0
-                            Behavior on opacity { NumberAnimation { duration: 140 } }
+                            Behavior on opacity { enabled: !Theme.reduced; NumberAnimation { duration: 140 } }
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
                             width: 24; height: 24; radius: 12
@@ -306,7 +311,7 @@ Item {
                                 weight: 600
                                 color: Theme.fg2
                                 rotation: root.expanded ? 180 : 0
-                                Behavior on rotation { NumberAnimation { duration: 260; easing.type: Config.island.easing } }
+                                MotionTransition on rotation {}
                             }
                             MouseArea {
                                 id: chevMa
@@ -356,7 +361,7 @@ Item {
         Rectangle {
             visible: opacity > 0.01
             opacity: !root.bare && hov.hovered && !root.leaving && !root.revealed ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: 150 } }
+            Behavior on opacity { enabled: !Theme.reduced; NumberAnimation { duration: 150 } }
             x: -7; y: -7
             width: 22; height: 22; radius: 11
             color: Theme.dark ? "#3a3a3c" : "#f2f2f7"
@@ -385,7 +390,7 @@ Item {
         visible: opacity > 0.01
         enabled: root.menuShown
         Behavior on opacity { NumberAnimation { duration: Theme.reduced ? 1 : 200 } }
-        Behavior on scale { NumberAnimation { duration: Theme.reduced ? 1 : 300; easing.type: Easing.OutBack; easing.overshoot: 1.4 } }
+        MotionTransition on scale {}
 
         // reply
         Item {
@@ -425,7 +430,7 @@ Item {
                 width: 32; height: 32; radius: 16
                 readonly property bool ready: reply.text.trim() !== ""
                 color: ready ? Theme.accent : Theme.fill2
-                Behavior on color { ColorAnimation { duration: 150 } }
+                Behavior on color { enabled: !Theme.reduced; ColorAnimation { duration: 150 } }
                 Icon { anchors.centerIn: parent; text: "arrow_upward"; size: 18; weight: 700; color: send.ready ? Theme.accentText : Theme.fg3 }
                 function go() {
                     if (!ready || !root.notif) return;
@@ -467,7 +472,7 @@ Item {
                             anchors.margins: 4
                             radius: 14
                             color: actMa.pressed ? Theme.fill3 : actMa.containsMouse ? Theme.fill2 : "transparent"
-                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Behavior on color { enabled: !Theme.reduced; ColorAnimation { duration: 120 } }
                         }
                         Rectangle { visible: act.index > 0; x: 16; width: parent.width - 32; height: 0.5; color: Theme.sep }
                         Txt {

@@ -68,6 +68,7 @@ Scope {
     }
     Connections {
         target: Host
+        function onOpenFolderRequested(folder) { if (!lockLoader.item?.requested) desktopApps.openFolder(folder); }
         function onOpenDesktopAppRequested(app) {
             root.openDesktopApp(app);
         }
@@ -77,9 +78,11 @@ Scope {
         target: "tahoe"
         function launcher(): void { if (Config.s.paletteEnabled) commandPalette.toggle(""); }
         function openLauncher(mon: string): void { if (Config.s.paletteEnabled) commandPalette.show(mon); }
+        function applications(): void { openApplications(""); }
         function openApplications(mon: string): void { if (Config.s.paletteEnabled) commandPalette.show(mon, true); }
         function openApp(app: string): void { root.openDesktopApp(app); }
         function files(): void { root.openDesktopApp("files"); }
+        function missionControl(): void { if (!lockLoader.item?.requested) commandPalette.showOverview(""); }
         function closeLauncher(): void { commandPalette.hide(); }
         function setDispersion(amount: real): void {
             if (!Number.isFinite(amount)) return;

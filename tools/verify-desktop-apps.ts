@@ -15,7 +15,7 @@ try {
     mkdirSync(bin);
     mkdirSync(join(temporary, 'tahow-shell'));
     writeFileSync(join(temporary, 'tahow-shell', 'settings.json'), JSON.stringify({
-        appearance: 'dark', accentSource: 'custom', customAccent: '#38689b'
+        appearance: 'dark', accentSource: 'custom', customAccent: '#38689b', useSystemFileManager: true
     }));
     mkdirSync(join(home, 'folder #1'));
     writeFileSync(join(home, 'folder #1', 'test.txt'), '');

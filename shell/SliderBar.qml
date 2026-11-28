@@ -27,16 +27,16 @@ Item {
         radius: height / 2
         color: root.big ? (Theme.dark ? Theme.fill2 : Theme.fill3) : Theme.fill2
         scale: root.big && ma.pressed ? 1.025 : 1
-        Behavior on height { NumberAnimation { duration: 180; easing.type: Config.island.easing } }
-        Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutBack; easing.overshoot: 2 } }
+        MotionTransition on height {}
+        MotionTransition on scale {}
 
         Rectangle {
             height: track.height
             radius: root.big ? 0 : track.radius
             width: root.big ? parent.width * root.shownValue : Math.max(height, parent.width * root.shownValue)
             color: root.color
-            Behavior on width { enabled: !ma.pressed; NumberAnimation { duration: 180; easing.type: Config.island.easing } }
-            Behavior on color { ColorAnimation { duration: 300 } }
+            MotionTransition on width { active: !ma.pressed }
+            Behavior on color { enabled: !Theme.reduced; ColorAnimation { duration: 300 } }
         }
         Icon {
             visible: root.big && root.icon !== ""

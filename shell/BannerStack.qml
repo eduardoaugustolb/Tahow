@@ -75,7 +75,7 @@ Item {
     Rectangle {
         visible: opacity > 0.01
         opacity: !root.fanned && root.live.length > 1 ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: 200 } }
+        Behavior on opacity { enabled: !Theme.reduced; NumberAnimation { duration: 200 } }
         anchors.horizontalCenter: parent.horizontalCenter
         y: root.contentHeight + 6
         height: 20; radius: 10
@@ -126,9 +126,9 @@ Item {
             opacity: !entered || out ? 0 : (root.fanned || idx === 0 ? 1 : 0)
             scale: !entered || (out && !swiped) ? 0.82 : (root.fanned ? 1 : 1 - Math.min(idx, 2) * 0.05)
             transformOrigin: Item.Top
-            Behavior on y { SpringAnimation { spring: Theme.spring; damping: Math.min(1, Theme.damping + 0.1); epsilon: 0.3 } }
-            Behavior on opacity { NumberAnimation { duration: slot.out ? 200 : 260; easing.type: Config.island.easing } }
-            Behavior on scale { SpringAnimation { spring: Theme.spring; damping: Math.min(1, Theme.damping + 0.14) } }
+            MotionTransition on y {}
+            Behavior on opacity { enabled: !Theme.reduced; NumberAnimation { duration: slot.out ? Theme.fast : Theme.med; easing.type: Config.island.easing } }
+            MotionTransition on scale {}
 
             onHeightChanged: {
                 if (!slot.n) return;

@@ -122,6 +122,7 @@ struct Region {
     Optics optics;
     bool presented = false;
     bool surfaceLocal = false;
+    uint32_t surfaceID = 0;
     pid_t pid = -1;
 };
 struct Client {
@@ -138,6 +139,14 @@ void reply(Client &c, const json &msg) {
     const auto data = msg.dump() + "\n";
     // Status messages are small; never block the compositor for a slow consumer.
     send(c.fd, data.data(), data.size(), MSG_DONTWAIT | MSG_NOSIGNAL);
+}
+bool isFilesWindow(const Desktop::View::CWindow &window) {
+    const auto &app = window.metadata().appID();
+    return app == "org.gnome.Nautilus" || app == "org.gnome.Nautilus.Devel";
+}
+uint32_t surfaceID(const Desktop::View::CWindow &window) {
+    const auto surface = window.backend().surface();
+    return surface ? surface->id() : 0;
 }
 void damage(const Region &r) {
     if (!r.surfaceLocal) { g_pHyprRenderer->damageBox(r.box); return; }
@@ -160,7 +169,9 @@ void damage(const Region &r) {
     // Wayland clients do not know a toplevel's global position. Resolve the
     // authenticated owner's real geometry inside the compositor instead.
     for (const auto &window : Desktop::windowState()->windows()) {
-        if (window->metadata().title() != "Tahow Preferences" || window->backend().pid() != r.pid) continue;
+        if (window->backend().pid() != r.pid) continue;
+        if (r.target == "tahow-files" ? !isFilesWindow(*window) || surfaceID(*window) != r.surfaceID
+                                      : window->metadata().title() != "Tahow Preferences") continue;
         auto box = r.box;
         const auto base = window->geometricBox(Desktop::View::IGeometric::GEOMETRIC_CURRENT);
         box.translate(Vector2D{base.x, base.y});
@@ -179,7 +190,7 @@ void closeClient(int fd) {
     clients.erase(it);
 }
 bool allowed(const std::string &s) {
-    return s == "quickshell:island" || s == "launcher-noblur" || s == "ryoku-widgets" || s == "tahow-live-test" || s == "tahow-settings" || s == "quickshell:tahow-input";
+    return s == "quickshell:island" || s == "launcher-noblur" || s == "ryoku-widgets" || s == "tahow-live-test" || s == "tahow-settings" || s == "quickshell:tahow-input" || s == "tahow-files";
 }
 void message(Client &c, const json &j) {
     const auto op = j.value("op", std::string());
@@ -211,7 +222,11 @@ void message(Client &c, const json &j) {
     if (!allowed(r.target) || r.screen.size() > 128)
         return;
     r.surfaceLocal = j.value("surfaceLocal", false);
-    if (r.surfaceLocal && r.target != "tahow-settings" && r.target != "quickshell:tahow-input") return;
+    if (r.target == "tahow-files") {
+        const auto surface = j.value("surfaceID", int64_t{0});
+        if (!r.surfaceLocal || surface < 1 || surface > UINT32_MAX) return;
+        r.surfaceID = static_cast<uint32_t>(surface);
+    } else if (r.surfaceLocal && r.target != "tahow-settings" && r.target != "quickshell:tahow-input") return;
     const double x = j.at("x"), y = j.at("y"), w = j.at("width"), h = j.at("height");
     r.radius = j.at("radius");
     r.alpha = j.at("alpha");
@@ -431,13 +446,19 @@ void addPass(CRenderPass *pass, UP<IPassElement> &&element) {
         const auto layer = surface->m_data.pLS;
         std::string target;
         CBox base;
+        uint32_t owningSurfaceID = 0;
         pid_t pid = -1;
         if (layer) {
             target = layer->m_namespace;
             base = layer->geometricBox(Desktop::View::IGeometric::GEOMETRIC_GOAL);
             pid = layer->getPID();
-        } else if (const auto window = surface->m_data.pWindow; window && window->metadata().title() == "Tahow Preferences") {
-            target = "tahow-settings";
+        } else if (const auto window = surface->m_data.pWindow) {
+            if (isFilesWindow(*window)) {
+                target = "tahow-files";
+                owningSurfaceID = surfaceID(*window);
+            } else if (window->metadata().title() == "Tahow Preferences") {
+                target = "tahow-settings";
+            }
             base = window->geometricBox(Desktop::View::IGeometric::GEOMETRIC_GOAL);
             pid = window->backend().pid();
         }
@@ -446,7 +467,7 @@ void addPass(CRenderPass *pass, UP<IPassElement> &&element) {
                 if (pid != c->pid)
                     continue;
                 for (const auto &[id, r] : c->regions) {
-                    if (r.target != target)
+                    if (r.target != target || r.surfaceID != owningSurfaceID)
                         continue;
                     const auto mon = surface->m_data.pMonitor.lock();
                     if (!mon || (!r.screen.empty() && r.screen != mon->m_name))

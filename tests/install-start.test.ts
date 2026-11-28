@@ -3,6 +3,32 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+test("login-screen sends the desktop account to the SDDM theme installer", () => {
+    const temp = mkdtempSync(join(tmpdir(), "tahow-login-"));
+    try {
+        const result = Bun.spawnSync(["bash", "-euo", "pipefail", "-c", String.raw`
+            export PATH="$1:$PATH"
+            printf '#!/bin/sh\nexit 99\n' > "$1/bun"
+            cat > "$1/sudo" <<'MOCK'
+#!/bin/sh
+printf '%s\n' "$@"
+MOCK
+            chmod +x "$1/bun" "$1/sudo"
+            bash install.sh --login-screen
+        `, "tahow-test", temp]);
+        expect(result.stderr.toString()).toBe("");
+        expect(result.exitCode).toBe(0);
+        expect(result.stdout.toString().trim().split("\n")).toEqual([
+            join(temp, "bun"),
+            join(process.cwd(), "tools/install-login.ts"),
+            "--user",
+            Bun.spawnSync(["id", "-un"]).stdout.toString().trim(),
+        ]);
+    } finally {
+        rmSync(temp, { recursive: true, force: true });
+    }
+});
+
 test("start-shell starts the shell detached once and reuses a running instance", () => {
     const temp = mkdtempSync(join(tmpdir(), "tahow-start-"));
     try {
@@ -44,12 +70,11 @@ MOCK
     }
 });
 
-test("Ryoku autostart keeps one detached launcher inside the start handler", () => {
+test("Ryoku autostart removes launches now owned by the Tahow module", () => {
     const temp = mkdtempSync(join(tmpdir(), "tahow-autostart-"));
     try {
         const result = Bun.spawnSync(["bash", "-euo", "pipefail", "-c", String.raw`
             HYPR_DIR="$1/config space/hypr"
-            TAHOW_CONFIG_DIR="$1/config space/tahow-shell"
             BOLD= DIM= RESET= SUCCESS= GRAY=
             success_item() { :; }
             mkdir -p "$HYPR_DIR/config"
@@ -58,6 +83,7 @@ test("Ryoku autostart keeps one detached launcher inside the start handler", () 
 -- Auto-start config
 hl.on("hyprland.start", function ()
     hl.exec_cmd("dbus-update-activation-environment --systemd --all")
+    hl.exec_cmd("sh '/config space/tahow-shell/bin/start-shell.sh'")
     hl.exec_cmd("sh -c 'pgrep -f tahow-shell/shell.qml >/dev/null || qs -p ~/.config/tahow-shell/shell.qml >/dev/null 2>&1 &'")
     hl.exec_cmd("xhost +SI:localuser:root")
 end)
@@ -67,11 +93,9 @@ LUA
             configure_ryoku_autostart
 
             file="$HYPR_DIR/config/autostart.lua"
-            test "$(grep -c 'tahow-shell/bin/start-shell.sh' "$file")" -eq 1
-            grep -Fq "hl.exec_cmd(\"sh '$TAHOW_CONFIG_DIR/bin/start-shell.sh'\")" "$file"
-            test -z "$(grep -F 'pgrep -f tahow-shell' "$file")"
+            test -z "$(grep -F 'tahow-shell/' "$file")"
+            grep -Fq 'hl.exec_cmd("dbus-update-activation-environment --systemd --all")' "$file"
             grep -Fq 'hl.exec_cmd("xhost +SI:localuser:root")' "$file"
-            grep -A1 'hl\.on("hyprland\.start"' "$file" | grep -Fq 'start-shell.sh'
 
             cp "$file" "$1/first"
             configure_ryoku_autostart

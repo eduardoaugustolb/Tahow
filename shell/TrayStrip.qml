@@ -38,7 +38,7 @@ Item {
             spacing: root.spacing
             x: root.open ? 0 : Math.min(0, viewport.width - root.collapsedMax * (root.slotSize + root.spacing) + root.spacing)
             opacity: hov.hovered ? 1 : 0.6
-            Behavior on opacity { NumberAnimation { duration: 180 } }
+            Behavior on opacity { enabled: !Theme.reduced; NumberAnimation { duration: 180 } }
 
             Repeater {
                 model: SystemTray.items
@@ -54,14 +54,14 @@ Item {
                         radius: width / 2
                         color: Theme.fill2
                         opacity: ma.containsMouse ? 1 : 0
-                        Behavior on opacity { NumberAnimation { duration: 120 } }
+                        Behavior on opacity { enabled: !Theme.reduced; NumberAnimation { duration: 120 } }
                     }
                     IconImage {
                         anchors.centerIn: parent
                         implicitSize: root.iconSize
                         source: slot.modelData ? slot.modelData.icon : ""
                         scale: ma.pressed ? 0.85 : 1
-                        Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack } }
+                        MotionTransition on scale {}
                     }
 
                     function openMenu() {

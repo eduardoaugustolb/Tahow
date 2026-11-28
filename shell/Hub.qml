@@ -335,8 +335,8 @@ Singleton {
     onWsIdChanged: if (Config.island.workspaceFlash && wsId > 0) flash("workspace", "", "Desktop " + wsId, -1, null, 1100)
 
     readonly property var activeWindow: ToplevelManager.activeToplevel
-    readonly property string activeTitle: activeWindow ? activeWindow.title : ""
-    readonly property string activeAppId: activeWindow ? activeWindow.appId : ""
+    readonly property string activeTitle: activeWindow?.title ?? ""
+    readonly property string activeAppId: activeWindow?.appId ?? ""
     function appIcon(id) {
         if (!id) return "";
         const e = DesktopEntries.byId(id) ?? DesktopEntries.byId(id.toLowerCase());
@@ -490,8 +490,10 @@ Singleton {
         command: ["sh", "-c",
             "r=0; m=0; c=0; " +
             "pgrep -u \"$(id -u)\" -x 'wf-recorder|wl-screenrec|gpu-screen-reco' | grep -vxF -- \"$1\" >/dev/null && r=1; " +
-            "n=$(pactl list source-outputs 2>/dev/null | grep 'application.process.binary' | grep -vc '\"cava\"'); " +
-            "[ \"${n:-0}\" -gt 0 ] && m=1; " +
+            "sources=$(pactl --format=json list sources 2>/dev/null); " +
+            "pactl --format=json list source-outputs 2>/dev/null | jq -e --argjson sources \"${sources:-[]}\" " +
+            "'any(.[]; . as $stream | .corked != true and .properties[\"application.process.binary\"] != \"cava\" " +
+            "and any($sources[]; .index == $stream.source and (.name | endswith(\".monitor\") | not)))' >/dev/null 2>&1 && m=1; " +
             "find /proc/[0-9]*/fd -lname '/dev/video*' -print -quit 2>/dev/null | grep -q . && c=1; " +
             "echo \"$r $m $c\"", "privacy", String(root.recordingProcessId)]
         stdout: StdioCollector {

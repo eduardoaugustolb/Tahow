@@ -12,7 +12,7 @@ RowLayout {
         ? (Hub.swElapsed % 60000) / 60000
         : (Hub.timerActive ? Hub.timerLeft / Math.max(1, Hub.timerTotal) : 1)
     property real shownFrac: frac
-    Behavior on shownFrac { enabled: !root.sw; NumberAnimation { duration: 950 } }
+    Behavior on shownFrac { enabled: !root.sw && !Theme.reduced; NumberAnimation { duration: 950 } }
     readonly property color ringColor: sw ? Theme.green : Theme.orange
 
     component Pill: Rectangle {
@@ -27,8 +27,8 @@ RowLayout {
         color: tint
         opacity: pMa.containsMouse ? 0.85 : 1
         scale: pMa.pressed ? 0.94 : 1
-        Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack; easing.overshoot: 2.5 } }
-        Behavior on color { ColorAnimation { duration: 200 } }
+        MotionTransition on scale {}
+        Behavior on color { enabled: !Theme.reduced; ColorAnimation { duration: 200 } }
         Txt { anchors.centerIn: parent; sourceText: pill.label; size: 13; weight: Font.DemiBold; color: pill.textColor }
         MouseArea { id: pMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: pill.clicked() }
     }
@@ -99,7 +99,7 @@ RowLayout {
                 radius: 14
                 x: root.sw ? seg.width / 2 + 1 : 3
                 color: (Theme.dark ? Qt.rgba(1, 1, 1, 0.2) : "#ffffff")
-                Behavior on x { SpringAnimation { spring: 5; damping: 0.38 } }
+                MotionTransition on x {}
             }
             Row {
                 anchors.fill: parent

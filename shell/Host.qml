@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Io
 Singleton {
     signal prepareRequested(string screen, string kind, int value)
     signal prepared(string screen, string kind, int value)
@@ -10,6 +11,7 @@ Singleton {
     signal closePaletteRequested()
     signal openSettingsRequested()
     signal openDesktopAppRequested(string app)
+    signal openFolderRequested(url folder)
     function prepare(screen,kind,value) { prepareRequested(screen,kind,value); }
     // Activity bookkeeping for focus/hover guards, never a visibility policy.
     // Each capturing window controls only its own presentation.
@@ -32,6 +34,15 @@ Singleton {
     readonly property var notifications: adapter ? adapter.notifications : []
     readonly property bool ownsNotifications: !adapter
     function fullscreen(name) { return adapter ? adapter.fullscreen(name) : false; }
+    property bool gameSessionActive: false
+    property Process gameSessionProbe: Process {
+        command: ["sh", "-c", "read pid < \"$1\" && kill -0 \"$pid\" 2>/dev/null", "tahow-game-session", (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/tahow-game-session"]
+        onExited: (code) => Host.gameSessionActive = code === 0
+    }
+    property Timer gameSessionPoll: Timer {
+        interval: 1000; repeat: true; running: true; triggeredOnStart: true
+        onTriggered: if (!Host.gameSessionProbe.running) Host.gameSessionProbe.running = true
+    }
     function launch(entry) { if (adapter) adapter.launch(entry); else entry.execute(); }
     function openSettings() { if (adapter && adapter.openSettings) adapter.openSettings(); }
 }

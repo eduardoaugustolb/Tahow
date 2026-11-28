@@ -19,6 +19,7 @@ IconButton 1.0 IconButton.qml
 IosSwitch 1.0 IosSwitch.qml
 Island 1.0 Island.qml
 IslandWindow 1.0 IslandWindow.qml
+PrivacyIndicators 1.0 PrivacyIndicators.qml
 Marquee 1.0 Marquee.qml
 MediaTab 1.0 MediaTab.qml
 MenuRow 1.0 MenuRow.qml
@@ -26,9 +27,13 @@ NotifCard 1.0 NotifCard.qml
 NotificationCenter 1.0 NotificationCenter.qml
 singleton Notifs 1.0 Notifs.qml
 Ring 1.0 Ring.qml
-ResizeTransition 1.0 ResizeTransition.qml
+MotionTransition 1.0 MotionTransition.qml
 Segmented 1.0 Segmented.qml
 SettingsControls 1.0 SettingsControls.qml
+PreviewChoices 1.0 PreviewChoices.qml
+PreviewGroup 1.0 PreviewGroup.qml
+SettingsPreviewScene 1.0 SettingsPreviewScene.qml
+SpotlightPositionPreview 1.0 SpotlightPositionPreview.qml
 SettingsWindow 1.0 SettingsWindow.qml
 SliderBar 1.0 SliderBar.qml
 singleton Theme 1.0 Theme.qml
@@ -58,3 +63,5 @@ Lockscreen 1.0 Lockscreen.qml
 InputPanel 1.0 InputPanel.qml
 singleton DesktopWallpaper 1.0 DesktopWallpaper.qml
 WallpaperPage 1.0 WallpaperPage.qml
+
+QuickLook 1.0 QuickLook.qml
