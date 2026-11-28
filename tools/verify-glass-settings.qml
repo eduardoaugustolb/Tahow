@@ -122,6 +122,13 @@ ShellRoot {
                         "Obsidian must display the dark material without desktop optics");
                     root.check(Tahow.Config.general.style === "glass" && Tahow.Config.palette.style === "glass",
                         "Obsidian must stay scoped to the island");
+                    root.check(material.itemLabel("glass") === "Tahoe" && material.itemLabel("obsidian") === "Obsidian",
+                        "The Island style picker must name both styles");
+                    material.activated(material.model.indexOf("glass"));
+                    root.check(Tahow.Config.island.style === "glass" && !Tahow.Theme.dark
+                        && !preview.obsidian && preview.glassEnabled && slider.enabled,
+                        "Switching back to Tahoe must restore the Island appearance and glass controls");
+                    material.activated(material.model.indexOf("obsidian"));
                     console.log("GLASS_SETTINGS_OK");
                     Qt.quit();
                 }

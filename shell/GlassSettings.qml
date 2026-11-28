@@ -181,14 +181,14 @@ Column {
     }
     Row {
         width: parent.width; height: 40
-        Label { anchors.verticalCenter: parent.verticalCenter; width: parent.width - 170; text: I18n.tr("Glass material"); color: root.ink; font.pixelSize: 13 }
+        Label { anchors.verticalCenter: parent.verticalCenter; width: parent.width - 170; text: material.Accessible.name; color: root.ink; font.pixelSize: 13 }
         SettingsControls.Choice {
             id: material; width: 170; height: 34
             objectName: "glass-material"
             model: root.scope === "island" ? ["glass", "prism", "black", "obsidian"] : ["glass", "prism", "black"]
             currentIndex: Math.max(0, model.indexOf(root.options.style))
-            itemLabel: value => I18n.tr(value === "obsidian" ? "Obsidian" : value)
-            Accessible.name: I18n.tr("Glass material")
+            itemLabel: value => I18n.tr(value === "obsidian" ? "Obsidian" : root.scope === "island" && value === "glass" ? "Tahoe" : value)
+            Accessible.name: I18n.tr(root.scope === "island" ? "Island style" : "Glass material")
             onActivated: index => root.save("style", model[index])
         }
     }

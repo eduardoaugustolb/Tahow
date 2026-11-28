@@ -2,7 +2,7 @@
   "name": "tahow",
   "version": "0.1.0-alpha.1",
   "private": true,
-  "description": "An independent modular Quickshell shell with liquid-glass surfaces and optional Ryoku integration.",
+  "description": "An opinionated, adaptive shell for Quickshell and Wayland with optional Ryoku integration.",
   "license": "AGPL-3.0-only",
   "scripts": {
     "check": "bun tools/check.ts",

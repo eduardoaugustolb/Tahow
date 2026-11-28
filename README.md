@@ -4,9 +4,7 @@
 
 <img src="docs/brand/tahow-banner-v2.gif" alt="Tahow — Sacramento signature and logo flowing over liquid glass" width="960" />
 
-**Your desktop, through glass.**
-
-A modular shell for Quickshell and Wayland.
+**An opinionated, adaptive shell for Quickshell and Wayland.**
 
 [Documentation](https://tahow.eduardoaugusto.work/en-US/) · [Português](https://tahow.eduardoaugusto.work/pt-BR/) · [Getting started](https://tahow.eduardoaugusto.work/en-US/getting-started/) · [Showcase](#showcase)
 
@@ -17,7 +15,7 @@ A modular shell for Quickshell and Wayland.
 
 ---
 
-A modular Quickshell desktop shell with an island, Spotlight, settings, and glass lock visuals. Tahow runs from its own entry point and includes optional Ryoku companions for Ryostore.
+Tahow brings together the Island, Spotlight, settings, and lock visuals. The shell adapts to desktop appearance and accent, active media and timers, and the capabilities of the compositor. It runs independently and offers optional Ryoku companions through Ryostore.
 
 This is early software. Runtime testing has been performed on **Hyprland**. The host boundary uses Wayland protocols where available; **niri has not been validated**.
 
@@ -143,6 +141,15 @@ bun tools/export-ryostore.ts --to /path/to/ryostore
 The existing `tahoe-shell` installation IDs and IPC names are retained for compatibility. The project name is Tahow, and the preferences home is `~/.config/tahow-shell` (the legacy `~/.config/tahoe-shell` directory is still read as a fallback). See [shell/README.md](shell/README.md) for preferences and IPC.
 
 Exporting retires the old `launchers/tahoe` listing while preserving its files for existing installation receipts. See the [Ryoku catalogue and configuration contract](integrations/ryoku/README.md) for the launcher settings declaration, the Glass configuration entry point, and compatibility with the Hub's filtered Subshells page.
+
+### Island styles
+
+Open **Settings → Island → Island style** or choose **Island** under **Glass**
+to switch styles.
+
+- **Tahoe** is the default Island layout with Liquid Glass.
+- **Obsidian** uses dark translucent surfaces, soft internal reflections, and a
+  compact dashboard with a clock, weather, and timer.
 
 ### Preview Obsidian
 

@@ -139,7 +139,8 @@ FloatingWindow {
         readonly property var options: settingKey === "style" && win.scope === "island"
             ? win.choices.style.concat("obsidian") : win.choices[settingKey] || []
         readonly property string caption: I18n.tr(settingKey === "useSystemFileManager"
-            ? "Use the system file manager" : win.labels[settingKey] || win.label(settingKey))
+            ? "Use the system file manager" : settingKey === "style" && win.scope === "island"
+                ? "Island style" : win.labels[settingKey] || win.label(settingKey))
         width: parent.width; height: 45; radius: 7; color: win.group
         Label { x: 14; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 220; text: form.caption; color: win.ink; font.family: "Inter"; font.pixelSize: 13; elide: Text.ElideRight }
         SettingsControls.Toggle { anchors.right: parent.right; anchors.rightMargin: 15; anchors.verticalCenter: parent.verticalCenter; visible: typeof form.current === "boolean"; checked: form.current === true; Accessible.name: form.caption; onToggled: win.save(form.settingKey,checked) }
@@ -148,6 +149,7 @@ FloatingWindow {
             itemLabel: value => {
                 if (form.settingKey === "language") return I18n.languageLabel(value, win.ryokuSession);
                 if (form.settingKey === "iconStyle") return I18n.tr(win.label(value));
+                if (form.settingKey === "style" && win.scope === "island" && value === "glass") return I18n.tr("Tahoe");
                 return I18n.tr(value === "obsidian" ? "Obsidian" : value);
             }
             visible: form.options.length > 0
