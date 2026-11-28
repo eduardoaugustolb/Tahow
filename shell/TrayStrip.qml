@@ -20,15 +20,16 @@ Item {
     readonly property bool open: hov.hovered || !overflow
     signal activated()
 
+    readonly property real chipSpace: moreChip.visible ? moreChip.width + 2 : 0
     implicitHeight: slotSize
-    implicitWidth: Math.min(maxWidth, Math.min(row.implicitWidth, collapsedMax * (slotSize + spacing) - spacing)
-        + (overflow && !open ? moreChip.width + 2 : 0))
+    implicitWidth: viewport.width + chipSpace
 
     HoverHandler { id: hov }
 
     Item {
         id: viewport
-        width: Math.min(root.maxWidth, row.implicitWidth)
+        width: Math.max(0, Math.min(root.maxWidth - root.chipSpace, row.implicitWidth,
+            root.open ? row.implicitWidth : root.collapsedMax * (root.slotSize + root.spacing) - root.spacing))
         height: parent.height
         clip: true
 
@@ -96,7 +97,7 @@ Item {
 
     Rectangle {
         id: moreChip
-        visible: root.overflow && !root.open
+        visible: root.overflow && !root.open && root.maxWidth >= width + 2
         anchors.left: viewport.right
         anchors.leftMargin: 2
         anchors.verticalCenter: parent.verticalCenter

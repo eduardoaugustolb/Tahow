@@ -46,13 +46,14 @@ Item {
     readonly property bool inlineClock: Config.island.activityClock === "inline"
 
     //                       home media controls timer
-    readonly property var tabHeights: [Theme.obsidian ? 402 : 404, 312, pinnedAndUnpinnedControls ? 528 : 430, 300]
+    readonly property var tabHeights: [Theme.obsidian ? 366 : 404, 312, pinnedAndUnpinnedControls ? 528 : 430, 300]
     readonly property bool pinnedAndUnpinnedControls: {
         const layout = ControlCenter.normalize(Config.island.ccLayout);
         return ControlCenter.visibleControls(layout, true).length > 0
             && ControlCenter.visibleControls(layout, false).length > 0;
     }
-    readonly property int expandedWidth: Theme.obsidian && Hub.tab === 0 ? 492 : 760
+    readonly property bool compactObsidianHome: Theme.obsidian && Hub.tab === 0
+    readonly property int expandedWidth: root.compactObsidianHome ? 492 : 760
     readonly property size target: {
         switch (mode) {
         case "launcher":      return Qt.size(600, launcherPage.wantedHeight);
@@ -138,7 +139,7 @@ Item {
     Glass {
         id: surface
         anchors.fill: parent
-        radius: root.isExpanded ? (Theme.obsidian && Hub.tab === 0 ? 62 : 36) : root.isLauncher ? 28 : root.height >= 60 ? 32 : root.height / 2
+        radius: root.isExpanded ? (root.compactObsidianHome ? 62 : 36) : root.isLauncher ? 28 : root.height >= 60 ? 32 : root.height / 2
         shadow: !compositorReady
         glowColor: root.glowColor
         glowStrength: root.glowStrength
@@ -754,9 +755,11 @@ Item {
                 height: 34
 
                 Segmented {
-                    anchors.centerIn: parent
                     id: tabs
-                    width: Theme.obsidian && Hub.tab === 0 ? 282 : 400
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: root.compactObsidianHome ? header.height + 6 : (header.height - height) / 2
+                    width: root.compactObsidianHome ? header.width
+                        : Math.max(0, Math.min(400, header.width - 2 * (headerActions.width + 8)))
                     itemHeight: 30
                     currentIndex: Hub.tab
                     model: [
@@ -768,6 +771,7 @@ Item {
                     onActivated: i => Hub.tab = i
                 }
                 Row {
+                    id: headerActions
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 2
@@ -802,7 +806,7 @@ Item {
                     visible: count > 0
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
-                    maxWidth: (parent.width - tabs.width) / 2 - 8
+                    maxWidth: Math.max(0, (root.compactObsidianHome ? headerActions.x : tabs.x) - 8)
                     onActivated: Hub.expanded = false
                 }
             }
@@ -810,7 +814,7 @@ Item {
             Item {
                 id: tabArea
                 x: 20
-                y: 62
+                y: root.compactObsidianHome ? 100 : 62
                 width: root.expandedWidth - 40
                 height: 420
                 TabPage {
@@ -821,7 +825,7 @@ Item {
                         anchors.rightMargin: Theme.obsidian ? 22 : 0
                         sourceComponent: Theme.obsidian ? obsidianHome : standardHome
                     }
-                    Component { id: obsidianHome; ObsidianHome { screenName: root.screenName } }
+                    Component { id: obsidianHome; ObsidianHome {} }
                     Component { id: standardHome; HomeTab { screenName: root.screenName } }
                 }
                 TabPage { index: 1; height: root.tabHeights[1] - 82; MediaTab { anchors.fill: parent } }

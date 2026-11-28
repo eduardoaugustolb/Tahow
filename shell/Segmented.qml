@@ -53,6 +53,8 @@ Rectangle {
                         visible: !root.iconsOnly && seg.label !== ""
                         anchors.verticalCenter: parent.verticalCenter
                         sourceText: seg.label
+                        width: Math.max(0, Math.min(implicitWidth, seg.width - (seg.icon ? 25 : 4)))
+                        elide: Text.ElideRight
                         size: 12.5
                         weight: root.currentIndex === seg.index ? Font.DemiBold : Font.Medium
                     }

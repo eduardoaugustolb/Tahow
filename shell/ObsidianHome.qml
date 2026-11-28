@@ -3,7 +3,6 @@ import QtQuick.Controls.Basic as Controls
 
 Column {
     id: root
-    required property string screenName
     spacing: 12
 
     Widget {
@@ -99,14 +98,6 @@ Column {
             glyph: Hub.timerRunning ? "pause" : "play_arrow"
             onClicked: Hub.timerToggle()
         }
-    }
-
-    ObsidianButton {
-        width: parent.width
-        height: 48
-        text: I18n.tr("Search applications")
-        glyph: "search"
-        onClicked: Hub.openLauncher(root.screenName)
     }
 
     component ObsidianButton: Controls.Button {
