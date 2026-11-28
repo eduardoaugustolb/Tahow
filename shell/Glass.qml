@@ -9,6 +9,7 @@ Item {
     property bool followShellStyle: true
     readonly property bool obsidian: options.style === "obsidian" || (followShellStyle && Theme.obsidian)
     readonly property bool glassEnabled: !obsidian && options.style !== "black" && !Host.gameSessionActive
+    readonly property bool backdropEnabled: refraction && (glassEnabled || (obsidian && !Host.gameSessionActive))
     readonly property color accent: options === Config.island ? Theme.accent : Theme.materialAccent(options)
     readonly property real tintOpacity: Material.opacity(options.glassOpacity)
     property string compositorTarget: "quickshell:island"
@@ -16,7 +17,7 @@ Item {
     property bool compositorWithoutCapture: false
     readonly property bool compositorAvailable: compositor.materialAvailable
     property bool refraction: true
-    readonly property bool prismatic: options.style === "prism"
+    readonly property bool prismatic: !obsidian && options.style === "prism"
     readonly property real refractionAmount: Material.glassRefraction(prismatic)
     readonly property real innerShadow: Material.glassInnerShadow(options.innerShadow)
     readonly property real bezel: Material.glassBezel(options.bezel)
@@ -46,7 +47,7 @@ Item {
     readonly property bool compositorReady: compositor.ready
     // A fully clipped consumer needs no texture; unsupported transforms still
     // require their QML fallback even when the primary island is already native.
-    readonly property bool snapshotFallbackNeeded: root.refraction && root.glassEnabled && root.options.screenCapture && !compositorReady
+    readonly property bool snapshotFallbackNeeded: root.backdropEnabled && root.options.screenCapture && !compositorReady
         && (!compositor.geometry.supported || (compositor.geometry.clipWidth > 0 && compositor.geometry.clipHeight > 0))
     readonly property bool liquidReady: compositor.ready || (glass.visible && sampledFrame && glass.status !== ShaderEffect.Error)
     function materialState() { return {provider: compositor.ready ? "compositor-live" : root.texture !== null ? "snapshot" : "simulated", compositorAvailable: compositor.available, compositorReady: compositor.ready, screen: Screen.name, textureReady: texture !== null, shaderVisible: glass.visible, shaderStatus: glass.status, shaderLog: glass.log, themeGlass: root.glassEnabled}; }
@@ -71,6 +72,46 @@ Item {
         border.color: Qt.rgba(1, 1, 1, Theme.dark ? 0.26 : 0.54)
     }
     Rectangle { anchors.fill: parent; anchors.margins: 1.5; radius: Math.max(0,root.r-1.5); color: "transparent"; visible: !root.obsidian && !root.refraction; border.width: 0.5; border.color: Qt.rgba(1,1,1,Theme.dark ? 0.08 : 0.34) }
+    CompositorGlass {
+        id: compositor
+        anchors.fill: parent
+        target: root.compositorTarget
+        discoverWhileHidden: target === "tahow-settings" || target === "launcher-noblur" || target === "quickshell:tahow-input"
+        active: root.useCompositor && root.backdropEnabled && (root.obsidian || root.compositorWithoutCapture || root.options.screenCapture)
+        radius: root.r
+        prism: root.prismatic
+        bezel: root.bezel; thickness: root.obsidian ? 0 : root.options.thickness * root.refractionAmount
+        ior: root.options.ior; dispersion: root.obsidian ? 0 : root.options.dispersion; frost: root.obsidian ? 24 : root.options.frost
+        innerShadow: root.obsidian ? 0 : root.innerShadow
+        rim: root.rim ? root.options.rimStrength : 0
+    }
+    NativeGlass {
+        id: glass
+        objectName: "glass-preview-optics"
+        anchors.fill: parent; visible: root.backdropEnabled && root.options.screenCapture && root.texture !== null && !compositor.ready
+        // Keep one nearly transparent draw while the shader is prepared. The
+        // fallback stays underneath until the replacement is ready to blend in.
+        opacity: Math.max(0.01, root.liquidMix)
+        src: root.texture
+        sourceRect: root.textureRect
+
+        topLeftRadius: root.r; topRightRadius: root.r; bottomLeftRadius: root.r; bottomRightRadius: root.r
+        tintColor: root.tint; tintAmount: 0 // The shared veil below applies configured opacity once.
+        prism: root.prismatic ? 1 : 0
+        bezel: root.bezel
+        thickness: root.obsidian ? 0 : root.options.thickness * root.refractionAmount
+        ior: root.options.ior; dispersion: root.obsidian ? 0 : root.options.dispersion * root.refractionAmount
+        frost: root.obsidian ? 8 : Math.max(0, root.options.frost / 5); rim: root.rim ? root.options.rimStrength : 0
+        innerShadow: root.obsidian ? 0 : root.innerShadow
+        saturation: root.obsidian ? 0.45 : 1.25
+    }
+    Rectangle {
+        objectName: "glass-preview-veil"
+        anchors.fill: parent
+        radius: root.r
+        visible: !root.obsidian && (glass.visible || compositor.ready)
+        color: Qt.rgba(root.tint.r, root.tint.g, root.tint.b, 1); opacity: root.tintOpacity * root.liquidMix
+    }
     Loader {
         anchors.fill: parent
         active: root.obsidian
@@ -102,44 +143,5 @@ Item {
                 }
             }
         }
-    }
-    CompositorGlass {
-        id: compositor
-        anchors.fill: parent
-        target: root.compositorTarget
-        discoverWhileHidden: target === "launcher-noblur" || target === "quickshell:tahow-input"
-        active: root.useCompositor && root.refraction && root.glassEnabled && (root.compositorWithoutCapture || root.options.screenCapture)
-        radius: root.r
-        prism: root.prismatic
-        bezel: root.bezel; thickness: root.options.thickness * root.refractionAmount
-        ior: root.options.ior; dispersion: root.options.dispersion; frost: root.options.frost
-        innerShadow: root.innerShadow
-        rim: root.rim ? root.options.rimStrength : 0
-    }
-    NativeGlass {
-        id: glass
-        objectName: "glass-preview-optics"
-        anchors.fill: parent; visible: root.refraction && root.glassEnabled && root.options.screenCapture && root.texture !== null && !compositor.ready
-        // Keep one nearly transparent draw while the shader is prepared. The
-        // fallback stays underneath until the replacement is ready to blend in.
-        opacity: Math.max(0.01, root.liquidMix)
-        src: root.texture
-        sourceRect: root.textureRect
-
-        topLeftRadius: root.r; topRightRadius: root.r; bottomLeftRadius: root.r; bottomRightRadius: root.r
-        tintColor: root.tint; tintAmount: 0 // The shared veil below applies configured opacity once.
-        prism: root.prismatic ? 1 : 0
-        bezel: root.bezel
-        thickness: root.options.thickness * root.refractionAmount
-        ior: root.options.ior; dispersion: root.options.dispersion * root.refractionAmount
-        frost: Math.max(0, root.options.frost / 5); rim: root.rim ? root.options.rimStrength : 0
-        innerShadow: root.innerShadow
-    }
-    Rectangle {
-        objectName: "glass-preview-veil"
-        anchors.fill: parent
-        radius: root.r
-        visible: glass.visible || compositor.ready
-        color: Qt.rgba(root.tint.r, root.tint.g, root.tint.b, 1); opacity: root.tintOpacity * root.liquidMix
     }
 }

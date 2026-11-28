@@ -71,6 +71,7 @@ Scope {
             property url requestedFolder
             onBodyItemChanged: if (requestedFolder.toString()) bodyItem?.navigate(requestedFolder)
             title: Tahow.I18n.tr("Files")
+            glassTarget: "tahow-finder"
             contentInsets: 0
             showHeading: false
             width: 960

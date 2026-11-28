@@ -43,17 +43,19 @@ Rectangle {
                     anchors.centerIn: parent
                     spacing: 5
                     Icon {
-                        visible: seg.icon !== ""
+                        id: glyph
+                        visible: seg.icon !== "" && (root.iconsOnly || seg.label === "" || caption.implicitWidth + 25 <= seg.width)
                         anchors.verticalCenter: parent.verticalCenter
                         text: seg.icon
                         size: 16
                         fill: root.currentIndex === seg.index ? 1 : 0
                     }
                     Txt {
+                        id: caption
                         visible: !root.iconsOnly && seg.label !== ""
                         anchors.verticalCenter: parent.verticalCenter
                         sourceText: seg.label
-                        width: Math.max(0, Math.min(implicitWidth, seg.width - (seg.icon ? 25 : 4)))
+                        width: Math.max(0, Math.min(implicitWidth, seg.width - (glyph.visible ? 25 : 4)))
                         elide: Text.ElideRight
                         size: 12.5
                         weight: root.currentIndex === seg.index ? Font.DemiBold : Font.Medium

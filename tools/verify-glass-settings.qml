@@ -140,8 +140,8 @@ ShellRoot {
                     Tahow.Config.set("island", "appearance", "light");
                     material.chosen("obsidian");
                     root.check(Tahow.Config.island.style === "obsidian" && Tahow.Theme.dark
-                        && preview.obsidian && !preview.glassEnabled && !slider.enabled,
-                        "Obsidian must display the dark material without desktop optics");
+                        && preview.obsidian && !preview.glassEnabled && preview.backdropEnabled && !slider.enabled,
+                        "Obsidian must keep blur available without Liquid Glass optics");
                     root.check(Tahow.Config.general.style === "glass" && Tahow.Config.palette.style === "glass",
                         "Obsidian must stay scoped to the island");
                     material.chosen("glass");

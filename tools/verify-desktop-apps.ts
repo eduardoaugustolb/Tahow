@@ -44,7 +44,7 @@ ShellRoot {
     }
     Apps.DesktopApps { id: apps }
     Apps.DesktopAppWindow {
-        width: 480
+        width: 620
         height: 360
         body: Apps.DesktopFiles {
             id: files

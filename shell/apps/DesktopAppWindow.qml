@@ -11,6 +11,7 @@ Window {
     readonly property alias bodyItem: content.item
     property int contentInsets: 16
     property bool showHeading: true
+    property string glassTarget: ""
 
     visible: true
     color: "transparent"
@@ -31,7 +32,13 @@ Window {
         Loader {
             anchors.fill: parent
             active: Tahow.Theme.obsidian
-            sourceComponent: Tahow.Glass { radius: 18; shadow: false; refraction: false }
+            sourceComponent: Tahow.Glass {
+                radius: 18
+                shadow: false
+                refraction: window.glassTarget !== ""
+                compositorTarget: window.glassTarget
+                texture: null
+            }
         }
 
         ColumnLayout {

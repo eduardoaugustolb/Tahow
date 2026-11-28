@@ -8,7 +8,7 @@ Column {
     Widget {
         width: parent.width
         height: 146
-        radius: 36
+        radius: 28
         pad: 20
 
         Rectangle {
@@ -82,16 +82,19 @@ Column {
     Widget {
         width: parent.width
         height: 82
-        radius: 30
-        pad: 18
+        radius: 24
+        pad: 20
         Column {
             anchors.left: parent.left
+            anchors.right: timerAction.left
+            anchors.rightMargin: 12
             anchors.verticalCenter: parent.verticalCenter
             spacing: 3
-            Txt { sourceText: "Timer"; size: 14; color: Theme.fg2 }
+            Txt { width: parent.width; elide: Text.ElideRight; sourceText: "Timer"; size: 14; color: Theme.fg2 }
             Txt { sourceText: Hub.fmtSw((Hub.timerActive ? Hub.timerLeft : Hub.timerSet) * 1000); size: 20 }
         }
         ObsidianButton {
+            id: timerAction
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             text: I18n.tr(Hub.timerRunning ? "Pause" : "Start")

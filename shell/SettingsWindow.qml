@@ -272,7 +272,7 @@ FloatingWindow {
         }
     }
 
-    property bool materialReady: Theme.obsidian || !Config.general.screenCapture
+    property bool materialReady: !Config.general.screenCapture
     property bool ownsCapture: false
     Component.onCompleted: if (!materialReady) { ownsCapture = true; Host.beginCapture(); materialDelay.start(); }
     Binding { target: win.contentItem; property: "opacity"; value: win.materialReady ? 1 : 0 }
@@ -287,8 +287,24 @@ FloatingWindow {
     Timer { id: materialFinish; interval: 16; onTriggered: win.finishMaterial() }
     Timer { interval: 220; running: win.ownsCapture; onTriggered: win.finishMaterial() }
     readonly property color sidebarTint: settingsDark ? "#292a2e" : "#eeeff2"
+    readonly property int contentInset: 20
     readonly property color divider: settingsDark ? "#414247" : "#dedfe4"
-    Loader { anchors.fill: parent; active: Theme.obsidian; sourceComponent: Glass { radius: 14; shadow: false; refraction: false } }
+    Loader {
+        anchors.fill: parent
+        active: Theme.obsidian
+        sourceComponent: Glass {
+            radius: 14
+            options: Config.general
+            compositorTarget: "tahow-settings"
+            shadow: false
+            texture: settingsCapture.hasContent ? settingsTexture : null
+            onCompositorAvailableChanged: if (compositorAvailable && win.ownsCapture) {
+                materialDelay.stop();
+                settingsCapture.captureSource = null;
+                win.finishMaterial();
+            }
+        }
+    }
     Rectangle { anchors.fill: parent; z: 1; radius: 14; color: "transparent"; border.color: win.settingsDark ? "#505056" : "#e8e8eb" }
     Rectangle {
         id: side; width: 226; height: parent.height
@@ -413,10 +429,10 @@ FloatingWindow {
             text: I18n.tr(win.currentPage?.title || "Appearance")
             color: win.ink; font.family: Theme.font; font.pixelSize: 15; font.weight: Font.DemiBold
         }
-        Rectangle { x: 20; y: 48; width: parent.width - 40; height: 1; color: win.divider }
+        Rectangle { x: win.contentInset; y: 48; width: parent.width - 2 * win.contentInset; height: 1; color: win.divider }
         readonly property int contentTop: 62
         Loader {
-            x: 24; y: main.contentTop; width: parent.width - 48; height: parent.height - y - 24
+            x: win.contentInset; y: main.contentTop; width: parent.width - 2 * win.contentInset; height: parent.height - y - win.contentInset
             active: win.page === 7 || win.page === 8
             visible: active
             sourceComponent: win.page === 7 ? wifiSettings : bluetoothSettings
@@ -426,7 +442,7 @@ FloatingWindow {
         ScrollView {
             id: settingsScroll
             visible: win.page !== 7 && win.page !== 8
-            x: 20; y: main.contentTop; width: parent.width - 40; height: parent.height - y - 14
+            x: win.contentInset; y: main.contentTop; width: parent.width - 2 * win.contentInset; height: parent.height - y - win.contentInset
             clip: true; contentWidth: availableWidth
             Connections {
                 target: win

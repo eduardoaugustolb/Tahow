@@ -19,7 +19,7 @@ Item {
     property real innerShadow: 1
     property real rim: 1
     property bool prism: false
-    readonly property bool surfaceLocal: target === "tahow-settings" || target === "quickshell:tahow-input"
+    readonly property bool surfaceLocal: target === "tahow-settings" || target === "tahow-finder" || target === "quickshell:tahow-input"
     function position(item, x, y) {
         return surfaceLocal && root.Window.window ? item.mapToItem(root.Window.window.contentItem, x, y) : item.mapToGlobal(x, y);
     }
@@ -56,6 +56,7 @@ Item {
     onParentChanged: Qt.callLater(root.refreshTransformReferences)
     Component.onCompleted: refreshTransformReferences()
     readonly property var geometry: {
+        if (!active || instance.length === 0) return {supported: false, clipWidth: 0, clipHeight: 0};
         let a = root, alpha = 1, shown = root.active, supported = true;
         const clips = [];
         while (a) {

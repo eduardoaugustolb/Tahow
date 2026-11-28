@@ -80,7 +80,7 @@ PanelWindow {
     readonly property color ink: launcher.ink
     readonly property color iconInk: Theme.alpha(ink, 1)
     readonly property color accent: Theme.materialAccent(Config.palette)
-    readonly property bool captureAllowed: launcher.glass && !captureFailed && Config.palette.screenCapture && !material.compositorAvailable
+    readonly property bool captureAllowed: (launcher.glass || Theme.obsidian) && !captureFailed && Config.palette.screenCapture && !material.compositorAvailable
     property bool ownsCapture: false
     readonly property bool readyToReveal: !captureAllowed || frameReady
     Component.onCompleted: {

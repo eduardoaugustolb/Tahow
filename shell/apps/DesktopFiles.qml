@@ -7,7 +7,8 @@ import Qt.labs.folderlistmodel
 
 RowLayout {
     id: root
-    spacing: 14
+    spacing: 12
+    readonly property bool narrow: width < 560
 
     readonly property url home: StandardPaths.writableLocation(StandardPaths.HomeLocation)
     readonly property Tahow.SettingsControls.Colors tones: Tahow.SettingsControls.Colors {}
@@ -15,6 +16,7 @@ RowLayout {
         const current = folder.toString().replace(/\/+$/, "");
         return current.startsWith("file:///") ? current.slice(0, Math.max("file:///".length, current.lastIndexOf("/"))) : "";
     }
+    readonly property string folderPath: decodeURIComponent(folder.toString().replace(/^file:\/\//, ""))
     readonly property int entryCount: folders.count
     property url folder: home
     property bool openFailed: false
@@ -32,6 +34,14 @@ RowLayout {
         listing.positionViewAtBeginning();
     }
 
+    function revisit(index) {
+        openFailed = false;
+        historyIndex = index;
+        folder = history[index];
+        listing.currentIndex = 0;
+        listing.positionViewAtBeginning();
+    }
+
     Component.onCompleted: navigate(home)
 
     FolderListModel {
@@ -44,10 +54,11 @@ RowLayout {
 
     Rectangle {
         Layout.fillHeight: true
-        Layout.preferredWidth: 180
-        Layout.margins: 10
+        visible: !root.narrow
+        Layout.preferredWidth: 170
+        Layout.margins: 14
         Layout.rightMargin: 0
-        radius: 18
+        radius: 14
         color: Tahow.Theme.alpha(root.tones.highlight, 0.09)
         border.color: Tahow.Theme.alpha(root.tones.mid, 0.42)
 
@@ -93,25 +104,29 @@ RowLayout {
     ColumnLayout {
         Layout.fillWidth: true
         Layout.fillHeight: true
-        Layout.margins: 10
-        Layout.leftMargin: 0
-        spacing: 8
+        Layout.margins: 14
+        Layout.leftMargin: root.narrow ? 14 : 0
+        spacing: 10
 
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
 
             Tahow.SettingsControls.Button {
-                text: "‹"
+                Layout.preferredWidth: 34
+                leftPadding: 0; rightPadding: 0
                 Accessible.name: Tahow.I18n.tr("Back")
+                contentItem: Tahow.Icon { text: "chevron_left"; size: 18; color: root.tones.windowText }
                 enabled: root.historyIndex > 0
-                onClicked: { root.historyIndex--; root.folder = root.history[root.historyIndex]; listing.positionViewAtBeginning(); }
+                onClicked: root.revisit(root.historyIndex - 1)
             }
             Tahow.SettingsControls.Button {
-                text: "›"
+                Layout.preferredWidth: 34
+                leftPadding: 0; rightPadding: 0
                 Accessible.name: Tahow.I18n.tr("Forward")
+                contentItem: Tahow.Icon { text: "chevron_right"; size: 18; color: root.tones.windowText }
                 enabled: root.historyIndex + 1 < root.history.length
-                onClicked: { root.historyIndex++; root.folder = root.history[root.historyIndex]; listing.positionViewAtBeginning(); }
+                onClicked: root.revisit(root.historyIndex + 1)
             }
             Rectangle {
                 Layout.fillWidth: true
@@ -120,8 +135,8 @@ RowLayout {
                 color: "transparent"
                 RowLayout {
                     anchors.fill: parent
-                    anchors.leftMargin: 12
-                    anchors.rightMargin: 12
+                    anchors.leftMargin: 4
+                    anchors.rightMargin: 4
                     Tahow.Icon { text: "folder"; size: 16; color: root.tones.placeholderText }
                     Basic.Label {
                         Layout.fillWidth: true
@@ -137,7 +152,12 @@ RowLayout {
                 }
             }
             Tahow.SettingsControls.Button {
-                text: Tahow.I18n.tr("Parent folder")
+                Layout.preferredWidth: 34
+                leftPadding: 0; rightPadding: 0
+                Accessible.name: Tahow.I18n.tr("Parent folder")
+                contentItem: Tahow.Icon { text: "arrow_upward"; size: 18; color: root.tones.windowText }
+                Basic.ToolTip.visible: hovered
+                Basic.ToolTip.text: Accessible.name
                 enabled: root.parentFolder.toString() !== "" && root.parentFolder.toString() !== root.folder.toString()
                 onClicked: root.navigate(root.parentFolder)
             }
@@ -152,9 +172,10 @@ RowLayout {
             GridView {
                 id: listing
                 anchors.fill: parent
-                anchors.margins: 12
-                cellWidth: 114
-                cellHeight: 104
+                anchors.margins: 10
+                readonly property int columns: Math.max(1, Math.floor(width / 122))
+                cellWidth: Math.floor(width / columns)
+                cellHeight: 108
                 boundsBehavior: Flickable.StopAtBounds
                 activeFocusOnTab: true
                 clip: true
@@ -172,7 +193,13 @@ RowLayout {
                     required property bool fileIsDir
                     width: listing.cellWidth
                     height: listing.cellHeight
+                    topPadding: 9
+                    leftPadding: 7
+                    rightPadding: 7
                     focusPolicy: Qt.ClickFocus
+                    Basic.ToolTip.visible: hovered
+                    Basic.ToolTip.delay: 700
+                    Basic.ToolTip.text: fileName
                     Accessible.name: fileName
                     Accessible.onPressAction: open()
                     background: Rectangle {
@@ -181,12 +208,12 @@ RowLayout {
                             ? Tahow.Theme.alpha(root.tones.highlight, 0.14) : "transparent"
                     }
                     contentItem: Column {
-                        spacing: 6
+                        spacing: 7
                         Tahow.AppIcon {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            size: 54
+                            size: 46
                             fallbackColor: entry.fileIsDir ? root.tones.highlight : root.tones.placeholderText
-                            fallback: entry.fileIsDir ? "folder" : "description"
+                            fallback: entry.fileIsDir ? "folder" : "draft"
                             styleEnabled: true
                         }
                         Basic.Label {
@@ -195,8 +222,12 @@ RowLayout {
                             textFormat: Text.PlainText
                             color: root.tones.windowText
                             font.family: Tahow.Theme.font
+                            font.pixelSize: 13
+                            font.weight: entry.fileIsDir ? Font.DemiBold : Font.Normal
                             horizontalAlignment: Text.AlignHCenter
-                            elide: Text.ElideMiddle
+                            wrapMode: Text.Wrap
+                            maximumLineCount: 2
+                            elide: Text.ElideRight
                         }
                     }
 
@@ -222,6 +253,25 @@ RowLayout {
                 text: Tahow.I18n.tr("Empty folder")
                 color: root.tones.placeholderText
                 font.family: Tahow.Theme.font
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            Tahow.SettingsControls.Button {
+                visible: root.narrow
+                text: Tahow.I18n.tr("Home")
+                enabled: root.folder.toString() !== root.home.toString()
+                onClicked: root.navigate(root.home)
+            }
+            Basic.Label {
+                Layout.fillWidth: true
+                text: root.folderPath
+                textFormat: Text.PlainText
+                elide: Text.ElideMiddle
+                color: root.tones.placeholderText
+                font.family: Tahow.Theme.font
+                font.pixelSize: 12
             }
         }
 

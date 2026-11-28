@@ -15,6 +15,8 @@ Item {
     objectName: previewing ? "tahow-island-preview" : "tahow-island"
     required property string screenName
 
+    property var previewBackdrop: null
+    property rect previewBackdropRect: Qt.rect(0, 0, 1, 1)
     property string previewMode: ""
     property string previewClock: ""
     property var previewMotion: null
@@ -64,6 +66,7 @@ Item {
             && ControlCenter.visibleControls(layout, false).length > 0;
     }
     readonly property bool compactObsidianHome: Theme.obsidian && Hub.tab === 0
+    readonly property int dashboardInset: compactObsidianHome ? 30 : 20
     readonly property int expandedWidth: root.compactObsidianHome ? 492 : 760
     readonly property size target: {
         switch (mode) {
@@ -150,8 +153,9 @@ Item {
 
     Glass {
         id: surface
-        useCompositor: !root.previewing
-        texture: root.previewing ? null : Host.backdrops[Screen.name] || null
+        useCompositor: !root.previewing && !root.previewBackdrop
+        texture: root.previewBackdrop || (root.previewing ? null : Host.backdrops[Screen.name] || null)
+        Binding on textureRect { when: !!root.previewBackdrop; value: root.previewBackdropRect }
         anchors.fill: parent
         radius: root.isExpanded ? (root.compactObsidianHome ? 62 : 36) : root.isLauncher ? 28 : root.height >= 60 ? 32 : root.height / 2
         shadow: !compositorReady
@@ -759,14 +763,14 @@ Item {
 
             Item {
                 id: header
-                x: 20; y: 14
-                width: parent.width - 40
+                x: root.dashboardInset; y: 16
+                width: Math.max(0, parent.width - 2 * root.dashboardInset)
                 height: 34
 
                 Segmented {
                     id: tabs
                     anchors.horizontalCenter: parent.horizontalCenter
-                    y: root.compactObsidianHome ? header.height + 6 : (header.height - height) / 2
+                    y: root.compactObsidianHome ? header.height + 8 : (header.height - height) / 2
                     width: root.compactObsidianHome ? header.width
                         : Math.max(0, Math.min(400, header.width - 2 * (headerActions.width + 8)))
                     itemHeight: 30
@@ -822,16 +826,14 @@ Item {
 
             Item {
                 id: tabArea
-                x: 20
-                y: root.compactObsidianHome ? 100 : 62
-                width: root.expandedWidth - 40
+                x: root.dashboardInset
+                y: root.compactObsidianHome ? header.y + tabs.y + tabs.height + 14 : 62
+                width: root.expandedWidth - 2 * root.dashboardInset
                 height: 420
                 TabPage {
                     index: 0; height: root.tabHeights[0] - 82
                     Loader {
                         anchors.fill: parent
-                        anchors.leftMargin: Theme.obsidian ? 22 : 0
-                        anchors.rightMargin: Theme.obsidian ? 22 : 0
                         sourceComponent: Theme.obsidian ? obsidianHome : standardHome
                     }
                     Component { id: obsidianHome; ObsidianHome {} }

@@ -19,6 +19,7 @@ ShellRoot {
         color: "#020205"
 
         Rectangle {
+            id: background
             anchors.fill: parent
             gradient: Gradient {
                 GradientStop { position: 0; color: "#020205" }
@@ -27,11 +28,14 @@ ShellRoot {
                 GradientStop { position: 1; color: "#020205" }
             }
         }
+        ShaderEffectSource { id: blurredSource; sourceItem: background; visible: false; mipmap: true }
         Tahow.Island {
             id: island
             anchors.horizontalCenter: parent.horizontalCenter
             y: 55
             screenName: "obsidian-preview"
+            previewBackdrop: blurredSource
+            previewBackdropRect: Qt.rect(x / background.width, y / background.height, width / background.width, height / background.height)
         }
         Component.onCompleted: Tahow.Hub.commitTab(island.screenName, 0)
     }

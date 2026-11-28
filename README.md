@@ -159,7 +159,10 @@ Open **Settings → Appearance → Shell theme** to switch themes.
 
 - **Tahoe** is the default Island layout with Liquid Glass.
 - **Obsidian** uses dark translucent surfaces, soft internal reflections, and a
-  compact dashboard with a clock, weather, and timer. The theme also applies to
+  compact dashboard with a clock, weather, and timer. Its glass blurs the backdrop
+  without bending it. The compositor provider gives live blur on supported
+  surfaces. Without the provider, the shell can blur a frozen snapshot when
+  capture is enabled. The theme also applies to
   Spotlight, Settings, notifications, the lock screen, and built-in desktop apps.
 
 **Settings → Appearance → Icon style** applies to app icons and the integrated

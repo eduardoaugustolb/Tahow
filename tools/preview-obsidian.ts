@@ -13,7 +13,7 @@ try {
         takeover: false,
         notifications: false,
         screenCapture: false,
-        overrides: { island: { style: "obsidian" } },
+        overrides: { island: { style: "obsidian", screenCapture: true } },
     }));
 
     const scene = join(temporary, "obsidian-preview.qml");
@@ -28,6 +28,7 @@ try {
         env: {
             ...process.env,
             WAYLAND_DISPLAY: waylandSocket,
+            HYPRLAND_INSTANCE_SIGNATURE: "",
             XDG_CONFIG_HOME: temporary,
             XDG_CACHE_HOME: temporary,
             XDG_RUNTIME_DIR: temporary,

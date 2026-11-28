@@ -15,6 +15,7 @@
 #include <map>
 #include <memory>
 #include <regex>
+#include <string_view>
 #include <nlohmann/json.hpp>
 #include <sys/socket.h>
 #include <sys/stat.h>
@@ -144,6 +145,12 @@ bool isFilesWindow(const Desktop::View::CWindow &window) {
     const auto &app = window.metadata().appID();
     return app == "org.gnome.Nautilus" || app == "org.gnome.Nautilus.Devel";
 }
+std::string_view quickshellWindowTarget(const Desktop::View::CWindow &window) {
+    const auto &title = window.metadata().title();
+    if (title == "Tahow Preferences" || title == "Preferências do Tahow") return "tahow-settings";
+    if (title == "Files" || title == "Arquivos") return "tahow-finder";
+    return {};
+}
 uint32_t surfaceID(const Desktop::View::CWindow &window) {
     const auto surface = window.backend().surface();
     return surface ? surface->id() : 0;
@@ -171,7 +178,7 @@ void damage(const Region &r) {
     for (const auto &window : Desktop::windowState()->windows()) {
         if (window->backend().pid() != r.pid) continue;
         if (r.target == "tahow-files" ? !isFilesWindow(*window) || surfaceID(*window) != r.surfaceID
-                                      : window->metadata().title() != "Tahow Preferences") continue;
+                                      : quickshellWindowTarget(*window) != r.target) continue;
         auto box = r.box;
         const auto base = window->geometricBox(Desktop::View::IGeometric::GEOMETRIC_CURRENT);
         box.translate(Vector2D{base.x, base.y});
@@ -190,7 +197,7 @@ void closeClient(int fd) {
     clients.erase(it);
 }
 bool allowed(const std::string &s) {
-    return s == "quickshell:island" || s == "launcher-noblur" || s == "ryoku-widgets" || s == "tahow-live-test" || s == "tahow-settings" || s == "quickshell:tahow-input" || s == "tahow-files";
+    return s == "quickshell:island" || s == "launcher-noblur" || s == "ryoku-widgets" || s == "tahow-live-test" || s == "tahow-settings" || s == "tahow-finder" || s == "quickshell:tahow-input" || s == "tahow-files";
 }
 void message(Client &c, const json &j) {
     const auto op = j.value("op", std::string());
@@ -226,7 +233,7 @@ void message(Client &c, const json &j) {
         const auto surface = j.value("surfaceID", int64_t{0});
         if (!r.surfaceLocal || surface < 1 || surface > UINT32_MAX) return;
         r.surfaceID = static_cast<uint32_t>(surface);
-    } else if (r.surfaceLocal && r.target != "tahow-settings" && r.target != "quickshell:tahow-input") return;
+    } else if (r.surfaceLocal && r.target != "tahow-settings" && r.target != "tahow-finder" && r.target != "quickshell:tahow-input") return;
     const double x = j.at("x"), y = j.at("y"), w = j.at("width"), h = j.at("height");
     r.radius = j.at("radius");
     r.alpha = j.at("alpha");
@@ -456,8 +463,8 @@ void addPass(CRenderPass *pass, UP<IPassElement> &&element) {
             if (isFilesWindow(*window)) {
                 target = "tahow-files";
                 owningSurfaceID = surfaceID(*window);
-            } else if (window->metadata().title() == "Tahow Preferences") {
-                target = "tahow-settings";
+            } else {
+                target = quickshellWindowTarget(*window);
             }
             base = window->geometricBox(Desktop::View::IGeometric::GEOMETRIC_GOAL);
             pid = window->backend().pid();

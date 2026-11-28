@@ -56,7 +56,7 @@ PanelWindow {
     readonly property color secondary: Theme.alpha(ink, 0.65)
     readonly property color accent: Theme.materialAccent(options)
     readonly property color separator: Theme.alpha(ink, 0.12)
-    readonly property bool captureAllowed: !Theme.obsidian && options.style !== "black" && options.screenCapture
+    readonly property bool captureAllowed: (Theme.obsidian || options.style !== "black") && options.screenCapture
         && Host.desktopCaptureAllowed && Host.desktopCaptureReady
     readonly property string emojiFont: Qt.fontFamilies().includes("Apple Color Emoji") ? "Apple Color Emoji" : "emoji"
     property bool uppercase: false
