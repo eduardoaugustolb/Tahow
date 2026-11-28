@@ -20,6 +20,7 @@ ShellRoot {
         }
     }
     Tahow.SettingsWindow { id: settings; page: 1 }
+    Tahow.AppIcon { id: appIcon; styleEnabled: true; styleInk: "black" }
     Timer {
         interval: 180; running: true; repeat: true
         onTriggered: {
@@ -40,8 +41,9 @@ ShellRoot {
                     settings.pageSearch = Tahow.I18n.tr("Spotlight");
                     root.check(settings.visiblePages.length === 1 && settings.visiblePages[0].page === 2,
                         "Searching for Spotlight must find its sidebar page");
-                    Tahow.Config.set("general", "iconStyle", "tinted");
-                    root.check(Tahow.Config.general.iconStyle === "tinted", "Icon style did not update");
+                    Tahow.Config.set("general", "iconStyle", "obsidian");
+                    root.check(settings.choices.iconStyle.includes("obsidian") && appIcon.obsidian
+                        && Qt.colorEqual(appIcon.styleTone, "#dedede"), "Obsidian icon style must use neutral contrast");
                     settings.pageSearch = "";
                     Tahow.DesktopTheme.follow = false;
                     Tahow.DesktopTheme.named = {primary: "#007aff"};
