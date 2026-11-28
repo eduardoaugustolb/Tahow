@@ -198,6 +198,7 @@ Singleton {
     })[origin] || origin
 
     function materialAccent(options, fallback = "#0a84ff", imageAccent = wallAccent) {
+        if (obsidian) return Qt.color("#bcbcbc");
         let c = "";
         switch (accentOrigin(options.accentSource, imageAccent)) {
         case "ryoku": c = DesktopTheme.selected.primary; break;
@@ -222,7 +223,7 @@ Singleton {
     }
     readonly property color accentTarget: tune(rawAccent)
     function materialTint(options, isDark) { return Material.tint(isDark, options.glassAccentTint, materialAccent(options)); }
-    readonly property color liveTarget: Config.island.albumTint && AlbumTint.playing && AlbumTint.valid ? tune(AlbumTint.color) : accentTarget
+    readonly property color liveTarget: !obsidian && Config.island.albumTint && AlbumTint.playing && AlbumTint.valid ? tune(AlbumTint.color) : accentTarget
 
     property color accent: "#0a84ff"
     property color live: "#0a84ff"     // album-aware accent for media UI and glow
@@ -274,11 +275,11 @@ Singleton {
     readonly property color glassTop: !glass ? "#000000" : alpha(mix(glassBody, Qt.rgba(1, 1, 1, 1), dark ? 0.05 : 0.35), glassA)
     readonly property color glassBottom: !glass ? "#000000" : alpha(mix(glassBody, Qt.rgba(0, 0, 0, 1), dark ? 0.25 : 0.02), glassA)
     // Elevated cards on top of glass (banners, widgets)
-    readonly property color card: dark ? Qt.rgba(0.11, 0.11, 0.13, Math.min(0.92, Config.island.glassOpacity + 0.15))
+    readonly property color card: obsidian ? "#ad161616" : dark ? Qt.rgba(0.11, 0.11, 0.13, Math.min(0.92, Config.island.glassOpacity + 0.15))
                                        : Qt.rgba(1, 1, 1, Math.min(0.92, Config.island.glassOpacity + 0.2))
     // Settings window
-    readonly property color window: dark ? Qt.rgba(0.07, 0.07, 0.08, 0.86) : Qt.rgba(0.95, 0.95, 0.97, 0.88)
-    readonly property color group:  dark ? Qt.rgba(0.17, 0.17, 0.19, 0.92) : Qt.rgba(1, 1, 1, 0.95)
+    readonly property color window: obsidian ? "#da0a0a0a" : dark ? Qt.rgba(0.07, 0.07, 0.08, 0.86) : Qt.rgba(0.95, 0.95, 0.97, 0.88)
+    readonly property color group: obsidian ? "#95161616" : dark ? Qt.rgba(0.17, 0.17, 0.19, 0.92) : Qt.rgba(1, 1, 1, 0.95)
 
     // ═══════════════════════════ MOTION ══════════════════════════
     readonly property bool reduced: Config.island.motion === "reduced"

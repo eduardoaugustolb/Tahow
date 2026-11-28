@@ -149,7 +149,13 @@ to switch styles.
 
 - **Tahoe** is the default Island layout with Liquid Glass.
 - **Obsidian** uses dark translucent surfaces, soft internal reflections, and a
-  compact dashboard with a clock, weather, and timer.
+  compact dashboard with a clock, weather, and timer. The theme also applies to
+  Spotlight, Settings, notifications, the lock screen, and built-in desktop apps.
+
+**Settings → Appearance → Icon style** applies to app icons and the integrated
+file browser. The Files action opens the integrated browser when Obsidian or a
+custom icon style is active. This gives Tahow control over the file icons and
+surfaces.
 
 ### Preview Obsidian
 

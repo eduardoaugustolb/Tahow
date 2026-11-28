@@ -34,6 +34,7 @@ Singleton {
     readonly property var palette: effective("palette")
     readonly property var input: effective("input")
     readonly property var lockscreen: effective("lockscreen")
+    readonly property bool useThemedFiles: island.style === "obsidian" || general.iconStyle !== "default"
     function effective(scope) {
         const values = {};
         for (const key in defaults) values[key] = adapter[key];

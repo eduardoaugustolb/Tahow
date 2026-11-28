@@ -25,9 +25,9 @@ Scope {
     readonly property var preferences: ({ opacity: Config.palette.glassOpacity, appearance: Config.palette.appearance, material: Config.palette.style === "black" ? "solid" : "glass", rim: Config.palette.glassRim })
     readonly property int columns: Math.round(Catalog.number(shared.columns, 7, 3, 16))
     readonly property int tileWidth: Math.round(Catalog.number(shared.matWidth, 82, 64, 180))
-    readonly property bool glass: preferences.material !== "solid" &&
+    readonly property bool glass: !Theme.obsidian && preferences.material !== "solid" &&
         (preferences.material !== "island" || island.style !== "black")
-    readonly property bool dark: preferences.appearance === "dark" ||
+    readonly property bool dark: Theme.obsidian || preferences.appearance === "dark" ||
         (preferences.appearance !== "light" && Theme.autoDark)
     readonly property color ink: dark ? Qt.rgba(1, 1, 1, 0.92) : Qt.rgba(0.12, 0.10, 0.09, 0.94)
     readonly property color tint: glass ? Theme.materialTint(Config.palette, dark) : (dark ? "#1a1c22" : "#f4f5f8")

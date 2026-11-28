@@ -22,8 +22,14 @@ Window {
     Rectangle {
         anchors.fill: parent
         radius: 18
-        color: window.tones.window
-        border.color: Tahow.Theme.alpha(window.tones.mid, 0.55)
+        color: Tahow.Theme.obsidian ? "transparent" : window.tones.window
+        border.color: Tahow.Theme.obsidian ? "transparent" : Tahow.Theme.alpha(window.tones.mid, 0.55)
+
+        Loader {
+            anchors.fill: parent
+            active: Tahow.Theme.obsidian
+            sourceComponent: Tahow.Glass { radius: 18; shadow: false; refraction: false }
+        }
 
         ColumnLayout {
             anchors.fill: parent

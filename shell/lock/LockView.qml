@@ -18,7 +18,7 @@ Rectangle {
     readonly property real s: Math.min(width / 1512, height / 982)
     readonly property bool inSession: typeof sddm !== "undefined" && typeof sddm.fingerprintState !== "undefined"
     readonly property var live: ({motion: Config.lockscreen.motion, wallpaperUrl: Theme.wallpaper ? "file://" + Theme.wallpaper : "", batteryLevel: -1, charging: false})
-    readonly property bool darkMaterial: Config.lockscreen.style === "black" || Config.lockscreen.appearance === "dark" || (Config.lockscreen.appearance !== "light" && Theme.autoDark)
+    readonly property bool darkMaterial: Theme.obsidian || Config.lockscreen.style === "black" || Config.lockscreen.appearance === "dark" || (Config.lockscreen.appearance !== "light" && Theme.autoDark)
     readonly property color accent: Theme.materialAccent(Config.lockscreen)
     readonly property color materialTint: Config.lockscreen.style === "black" ? "#000000" : Theme.materialTint(Config.lockscreen, darkMaterial)
     property date now: new Date()
@@ -103,9 +103,9 @@ Rectangle {
     Rectangle {
         anchors.fill: parent
         gradient: Gradient {
-            GradientStop { position: 0; color: "#100b1b24" }
-            GradientStop { position: 0.6; color: "#000b1b24" }
-            GradientStop { position: 1; color: "#380b1b24" }
+            GradientStop { position: 0; color: Theme.obsidian ? "#90080808" : "#100b1b24" }
+            GradientStop { position: 0.6; color: Theme.obsidian ? "#78080808" : "#000b1b24" }
+            GradientStop { position: 1; color: Theme.obsidian ? "#a0080808" : "#380b1b24" }
         }
     }
     MouseArea {
@@ -201,8 +201,14 @@ Rectangle {
             scale: root.expanded ? 1 : 0.92
             Behavior on opacity { NumberAnimation { duration: root.reducedMotion ? 1 : (root.expanded ? 280 : 150); easing.type: Easing.OutCubic } }
             Behavior on scale { NumberAnimation { duration: root.reducedMotion ? 1 : 460; easing.type: Easing.OutBack; easing.overshoot: 1.3 } }
+            Loader {
+                anchors.fill: parent
+                active: Theme.obsidian
+                sourceComponent: Glass { radius: 18 * root.s; refraction: false; shadow: false }
+            }
             Lock.LiquidGlass {
                 anchors.fill: parent
+                visible: !Theme.obsidian
                 src: wallpaperTexture
                 topLeftRadius: parent.radius; topRightRadius: parent.radius
                 bottomLeftRadius: parent.radius; bottomRightRadius: parent.radius

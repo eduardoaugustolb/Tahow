@@ -143,7 +143,7 @@ FloatingWindow {
                 ? "Island style" : win.labels[settingKey] || win.label(settingKey))
         width: parent.width; height: 45; radius: 7; color: win.group
         Label { x: 14; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 220; text: form.caption; color: win.ink; font.family: "Inter"; font.pixelSize: 13; elide: Text.ElideRight }
-        SettingsControls.Toggle { anchors.right: parent.right; anchors.rightMargin: 15; anchors.verticalCenter: parent.verticalCenter; visible: typeof form.current === "boolean"; checked: form.current === true; Accessible.name: form.caption; onToggled: win.save(form.settingKey,checked) }
+        SettingsControls.Toggle { anchors.right: parent.right; anchors.rightMargin: 15; anchors.verticalCenter: parent.verticalCenter; visible: typeof form.current === "boolean"; enabled: form.settingKey !== "useSystemFileManager" || !Config.useThemedFiles; checked: enabled && form.current === true; Accessible.name: form.caption; onToggled: win.save(form.settingKey,checked) }
         SettingsControls.Choice {
             Accessible.name: form.caption
             itemLabel: value => {
@@ -166,7 +166,7 @@ FloatingWindow {
             onEditingFinished: { if (typeof form.current === "object") { try { win.save(form.settingKey,JSON.parse(text)); } catch (_) {} } else win.save(form.settingKey,typeof form.current === "number" ? Number(text) : text); }
         }
     }
-    property bool materialReady: !Config.general.screenCapture
+    property bool materialReady: Theme.obsidian || !Config.general.screenCapture
     property bool ownsCapture: false
     Component.onCompleted: if (!materialReady) { ownsCapture = true; Host.beginCapture(); materialDelay.start(); }
     Binding { target: win.contentItem; property: "opacity"; value: win.materialReady ? 1 : 0 }
@@ -181,15 +181,16 @@ FloatingWindow {
     Timer { id: materialFinish; interval: 16; onTriggered: win.finishMaterial() }
     Timer { interval: 220; running: win.ownsCapture; onTriggered: win.finishMaterial() }
     readonly property color sidebarTint: Qt.rgba(paper.r * 0.88 + accent.r * 0.12, paper.g * 0.88 + accent.g * 0.12, paper.b * 0.88 + accent.b * 0.12, 1)
+    Loader { anchors.fill: parent; active: Theme.obsidian; sourceComponent: Glass { radius: 18; shadow: false; refraction: false } }
     Rectangle { anchors.fill: parent; z: 1; radius: 18; color: "transparent"; border.color: win.settingsDark ? "#505056" : "#e8e8eb" }
     Rectangle {
         id: side; width: 226; height: parent.height
         topLeftRadius: 18; bottomLeftRadius: 18
-        color: Theme.alpha(win.sidebarTint, compositor.ready ? 0.2 : 1)
+        color: Theme.alpha(win.sidebarTint, Theme.obsidian ? 0.22 : compositor.ready ? 0.2 : 1)
         CompositorGlass {
             id: compositor; anchors { left: parent.left; top: parent.top; bottom: parent.bottom } width: parent.width + 18; target: "tahow-settings"
             discoverWhileHidden: true
-            active: Config.general.screenCapture
+            active: !Theme.obsidian && Config.general.screenCapture
             radius: 18
             prism: Config.general.style === "prism"
             bezel: Material.glassBezel(Config.general.bezel)
@@ -203,7 +204,7 @@ FloatingWindow {
             }
         }
         NativeGlass {
-            anchors.fill: parent; visible: settingsCapture.hasContent && !compositor.ready
+            anchors.fill: parent; visible: !Theme.obsidian && settingsCapture.hasContent && !compositor.ready
             src: settingsTexture; topLeftRadius: 18; bottomLeftRadius: 18
             tintColor: win.sidebarTint; tintAmount: 0
             prism: compositor.prism ? 1 : 0
@@ -214,7 +215,7 @@ FloatingWindow {
         }
         Rectangle {
             anchors.fill: parent; topLeftRadius: side.topLeftRadius; bottomLeftRadius: side.bottomLeftRadius
-            color: win.sidebarTint; opacity: win.settingsDark ? 0.56 : 0.48
+            color: win.sidebarTint; opacity: Theme.obsidian ? 0 : win.settingsDark ? 0.56 : 0.48
         }
         Text {
             x: 42; y: 20; width: parent.width - x - 12
@@ -297,7 +298,7 @@ FloatingWindow {
     }
     Rectangle {
         id: main; x: side.width; width: parent.width - x; height: parent.height
-        topRightRadius: 18; bottomRightRadius: 18; color: win.paper
+        topRightRadius: 18; bottomRightRadius: 18; color: Theme.obsidian ? "transparent" : win.paper
         Text {
             x: 24; y: 22
             text: I18n.tr(win.currentPage?.title || "Appearance")

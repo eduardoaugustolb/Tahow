@@ -211,6 +211,7 @@ Item {
                 width: 38; height: 38
                 AppIcon {
                     id: appIco
+                    styleEnabled: true
                     visible: !root.avatar
                     anchors.fill: parent
                     size: 38
@@ -239,7 +240,7 @@ Item {
                     anchors.margins: -4
                     width: 20; height: 20; radius: 6
                     color: Theme.dark ? "#2c2c2e" : "#ffffff"
-                    AppIcon { anchors.centerIn: parent; size: 16; source: root.icon }
+                    AppIcon { anchors.centerIn: parent; size: 16; source: root.icon; styleEnabled: true }
                 }
             }
 

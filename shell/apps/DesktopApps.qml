@@ -14,7 +14,7 @@ Scope {
     function open(app) {
         switch (app) {
         case "files":
-            if (!Tahow.Config.general.useSystemFileManager) openInternalFiles();
+            if (!Tahow.Config.general.useSystemFileManager || Tahow.Config.useThemedFiles) openInternalFiles();
             else if (openHome.running) openHome.startDetached();
             else openHome.running = true;
             break;

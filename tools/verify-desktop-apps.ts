@@ -32,6 +32,15 @@ import Quickshell
 import "./tahow"
 import "./tahow/apps" as Apps
 ShellRoot {
+    id: root
+    function find(item, name) {
+        if (item.objectName === name) return item;
+        for (const child of item.children) {
+            const match = find(child, name);
+            if (match) return match;
+        }
+        return null;
+    }
     Apps.DesktopApps { id: apps }
     Apps.DesktopAppWindow {
         width: 480
@@ -57,6 +66,16 @@ ShellRoot {
                     if (files.folder.toString() !== files.home.toString())
                         throw new Error("Parent navigation did not reopen the test home");
                     console.log("DESKTOP_FILES_NAVIGATION_OK");
+                    Config.set("island", "style", "obsidian");
+                    Config.set("general", "iconStyle", "obsidian");
+                    const icon = root.find(files, "tahow-file-style-icon");
+                    if (!files.tones.darkAppearance || !Qt.colorEqual(files.tones.highlight, "#bcbcbc")
+                        || !Config.useThemedFiles || !icon || !icon.visible || icon.style !== "obsidian")
+                        throw new Error("Files must follow the shared theme");
+                    Config.set("general", "iconStyle", "clear");
+                    if (icon.style !== "clear")
+                        throw new Error("Files must follow the independent icon style");
+                    console.log("DESKTOP_OBSIDIAN_OK");
                 }
             }
         }
@@ -90,6 +109,7 @@ ShellRoot {
     });
     assert.match(output, /DESKTOP_APPS_OK/);
     assert.match(output, /DESKTOP_FILES_NAVIGATION_OK/);
+    assert.match(output, /DESKTOP_OBSIDIAN_OK/);
     assert.doesNotMatch(output, /TypeError|ReferenceError|Error:|is not a type|Unable to assign/);
     const args = readFileSync(argumentsFile, 'utf8').trimEnd().split('\n');
     assert.equal(args[0], '--config');

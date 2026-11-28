@@ -114,6 +114,7 @@ Column {
             color: root.options.style === "black" ? "black" : "transparent"
             Glass {
                 objectName: "glass-material-preview"
+                followShellStyle: false
                 anchors.fill: parent
                 visible: !root.lockField
                 options: root.options

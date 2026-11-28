@@ -3,15 +3,15 @@ import QtQuick.Controls.Basic as Basic
 
 QtObject {
     component Colors: Palette {
-        readonly property bool darkAppearance: Config.general.appearance === "dark"
+        readonly property bool darkAppearance: Theme.obsidian || Config.general.appearance === "dark"
             || (Config.general.appearance !== "light" && Theme.autoDark)
-        window: Theme.mix(darkAppearance ? Qt.color("#242426") : Qt.color("#ffffff"), highlight, 0.09)
+        window: Theme.obsidian ? Theme.window : Theme.mix(darkAppearance ? Qt.color("#242426") : Qt.color("#ffffff"), highlight, 0.09)
         windowText: darkAppearance ? "#f5f5f7" : "#252529"
         buttonText: windowText
         text: windowText
         placeholderText: darkAppearance ? "#a5a5ab" : "#74747b"
-        base: Theme.mix(darkAppearance ? Qt.color("#303033") : Qt.color("#f6f6f7"), highlight, 0.06)
-        mid: darkAppearance ? "#56565e" : "#c9c9d0"
+        base: Theme.obsidian ? Theme.group : Theme.mix(darkAppearance ? Qt.color("#303033") : Qt.color("#f6f6f7"), highlight, 0.06)
+        mid: Theme.obsidian ? "#494949" : darkAppearance ? "#56565e" : "#c9c9d0"
         highlight: Theme.materialAccent(Config.general, "#0a84ff", Theme.desktopWallAccent)
         highlightedText: Theme.lum(highlight) > 0.6 ? "#182233" : "white"
     }

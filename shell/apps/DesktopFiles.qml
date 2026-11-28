@@ -163,7 +163,17 @@ RowLayout {
 
         contentItem: RowLayout {
             spacing: 8
+            Tahow.AppIcon {
+                objectName: "tahow-file-style-icon"
+                visible: Tahow.Config.general.iconStyle !== "default"
+                styleEnabled: true
+                fallback: row.iconName
+                styleInk: root.tones.windowText
+                fallbackColor: root.tones.highlight
+                size: 24
+            }
             Tahow.Icon {
+                visible: Tahow.Config.general.iconStyle === "default"
                 size: 17
                 text: row.iconName
                 color: row.selected ? root.tones.highlight : root.tones.placeholderText

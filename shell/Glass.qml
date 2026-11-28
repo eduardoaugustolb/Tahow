@@ -6,7 +6,8 @@ import QtQuick.Shapes
 Item {
     id: root
     property var options: Config.island
-    readonly property bool obsidian: options.style === "obsidian"
+    property bool followShellStyle: true
+    readonly property bool obsidian: options.style === "obsidian" || (followShellStyle && Theme.obsidian)
     readonly property bool glassEnabled: !obsidian && options.style !== "black"
     readonly property color accent: options === Config.island ? Theme.accent : Theme.materialAccent(options)
     readonly property real tintOpacity: Material.opacity(options.glassOpacity)
@@ -69,7 +70,7 @@ Item {
         border.width: root.glassEnabled && !root.refraction ? 1 : 0
         border.color: Qt.rgba(1, 1, 1, Theme.dark ? 0.26 : 0.54)
     }
-    Rectangle { anchors.fill: parent; anchors.margins: 1.5; radius: Math.max(0,root.r-1.5); color: "transparent"; visible: !root.refraction; border.width: 0.5; border.color: Qt.rgba(1,1,1,Theme.dark ? 0.08 : 0.34) }
+    Rectangle { anchors.fill: parent; anchors.margins: 1.5; radius: Math.max(0,root.r-1.5); color: "transparent"; visible: !root.obsidian && !root.refraction; border.width: 0.5; border.color: Qt.rgba(1,1,1,Theme.dark ? 0.08 : 0.34) }
     Loader {
         anchors.fill: parent
         active: root.obsidian

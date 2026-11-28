@@ -58,13 +58,13 @@ PanelWindow {
         duration: root.options.fastDuration
         easing.type: root.options.easing
     }
-    readonly property bool dark: options.style === "black" || options.appearance === "dark"
+    readonly property bool dark: Theme.obsidian || options.style === "black" || options.appearance === "dark"
         || (options.appearance !== "light" && Theme.autoDark)
     readonly property color ink: dark ? "#ffffff" : "#000000"
     readonly property color secondary: Theme.alpha(ink, 0.65)
     readonly property color accent: Theme.materialAccent(options)
     readonly property color separator: Theme.alpha(ink, 0.12)
-    readonly property bool captureAllowed: options.style !== "black" && options.screenCapture
+    readonly property bool captureAllowed: !Theme.obsidian && options.style !== "black" && options.screenCapture
         && Host.desktopCaptureAllowed && Host.desktopCaptureReady
     readonly property string emojiFont: Qt.fontFamilies().includes("Apple Color Emoji") ? "Apple Color Emoji" : "emoji"
     property bool uppercase: false
