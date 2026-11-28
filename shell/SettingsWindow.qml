@@ -136,7 +136,8 @@ FloatingWindow {
         id: form
         required property string settingKey
         readonly property var current: Config.value(win.scope, settingKey)
-        readonly property var options: win.choices[settingKey] || []
+        readonly property var options: settingKey === "style" && win.scope === "island"
+            ? win.choices.style.concat("obsidian") : win.choices[settingKey] || []
         readonly property string caption: I18n.tr(settingKey === "useSystemFileManager"
             ? "Use the system file manager" : win.labels[settingKey] || win.label(settingKey))
         width: parent.width; height: 45; radius: 7; color: win.group
@@ -147,7 +148,7 @@ FloatingWindow {
             itemLabel: value => {
                 if (form.settingKey === "language") return I18n.languageLabel(value, win.ryokuSession);
                 if (form.settingKey === "iconStyle") return I18n.tr(win.label(value));
-                return I18n.tr(value);
+                return I18n.tr(value === "obsidian" ? "Obsidian" : value);
             }
             visible: form.options.length > 0
             anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter

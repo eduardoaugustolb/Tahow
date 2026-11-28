@@ -144,6 +144,12 @@ The existing `tahoe-shell` installation IDs and IPC names are retained for compa
 
 Exporting retires the old `launchers/tahoe` listing while preserving its files for existing installation receipts. See the [Ryoku catalogue and configuration contract](integrations/ryoku/README.md) for the launcher settings declaration, the Glass configuration entry point, and compatibility with the Hub's filtered Subshells page.
 
+### Preview Obsidian
+
+Run `bun tools/preview-obsidian.ts` from the checkout to open a standalone
+preview of the Island. Press Ctrl+C in the terminal to close it. The preview
+runs with temporary preferences and leaves the running desktop shell in place.
+
 ## Glass behavior
 
 The optional [Hyprland compositor provider](native/live-glass/README.md) refracts the real scene below each owning Wayland surface and updates from compositor damage. It renders the material before the Tahow surface, without wallpaper stand-ins or a continuous screen-capture loop. The source can include applications drawn below that surface; sibling elements flattened into the same QML surface cannot refract one another.

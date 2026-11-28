@@ -46,13 +46,13 @@ Item {
     readonly property bool inlineClock: Config.island.activityClock === "inline"
 
     //                       home media controls timer
-    readonly property var tabHeights: [404, 312, pinnedAndUnpinnedControls ? 528 : 430, 300]
+    readonly property var tabHeights: [Theme.obsidian ? 402 : 404, 312, pinnedAndUnpinnedControls ? 528 : 430, 300]
     readonly property bool pinnedAndUnpinnedControls: {
         const layout = ControlCenter.normalize(Config.island.ccLayout);
         return ControlCenter.visibleControls(layout, true).length > 0
             && ControlCenter.visibleControls(layout, false).length > 0;
     }
-    readonly property int expandedWidth: 760
+    readonly property int expandedWidth: Theme.obsidian && Hub.tab === 0 ? 492 : 760
     readonly property size target: {
         switch (mode) {
         case "launcher":      return Qt.size(600, launcherPage.wantedHeight);
@@ -138,7 +138,7 @@ Item {
     Glass {
         id: surface
         anchors.fill: parent
-        radius: root.isExpanded ? 36 : root.isLauncher ? 28 : root.height >= 60 ? 32 : root.height / 2
+        radius: root.isExpanded ? (Theme.obsidian && Hub.tab === 0 ? 62 : 36) : root.isLauncher ? 28 : root.height >= 60 ? 32 : root.height / 2
         shadow: !compositorReady
         glowColor: root.glowColor
         glowStrength: root.glowStrength
@@ -755,7 +755,8 @@ Item {
 
                 Segmented {
                     anchors.centerIn: parent
-                    width: 400
+                    id: tabs
+                    width: Theme.obsidian && Hub.tab === 0 ? 282 : 400
                     itemHeight: 30
                     currentIndex: Hub.tab
                     model: [
@@ -801,7 +802,7 @@ Item {
                     visible: count > 0
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
-                    maxWidth: (parent.width - 400) / 2 - 8
+                    maxWidth: (parent.width - tabs.width) / 2 - 8
                     onActivated: Hub.expanded = false
                 }
             }
@@ -812,7 +813,17 @@ Item {
                 y: 62
                 width: root.expandedWidth - 40
                 height: 420
-                TabPage { index: 0; height: root.tabHeights[0] - 82; HomeTab { anchors.fill: parent; screenName: root.screenName } }
+                TabPage {
+                    index: 0; height: root.tabHeights[0] - 82
+                    Loader {
+                        anchors.fill: parent
+                        anchors.leftMargin: Theme.obsidian ? 22 : 0
+                        anchors.rightMargin: Theme.obsidian ? 22 : 0
+                        sourceComponent: Theme.obsidian ? obsidianHome : standardHome
+                    }
+                    Component { id: obsidianHome; ObsidianHome { screenName: root.screenName } }
+                    Component { id: standardHome; HomeTab { screenName: root.screenName } }
+                }
                 TabPage { index: 1; height: root.tabHeights[1] - 82; MediaTab { anchors.fill: parent } }
                 TabPage { index: 2; height: root.tabHeights[2] - 82; ControlsTab { anchors.fill: parent } }
                 TabPage { index: 3; height: root.tabHeights[3] - 82; TimerTab { anchors.fill: parent } }

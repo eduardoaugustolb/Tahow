@@ -13,6 +13,7 @@ CompositorGlass 1.0 CompositorGlass.qml
 GlassSettings 1.0 GlassSettings.qml
 FocusSettings 1.0 FocusSettings.qml
 HomeTab 1.0 HomeTab.qml
+ObsidianHome 1.0 ObsidianHome.qml
 singleton Hub 1.0 Hub.qml
 Icon 1.0 Icon.qml
 IconButton 1.0 IconButton.qml

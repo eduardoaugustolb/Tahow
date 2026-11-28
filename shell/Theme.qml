@@ -174,7 +174,8 @@ Singleton {
         return true;
     }
     onDarkChanged: if (matFile.loaded) parseMat(matFile.text())
-    readonly property bool dark: Config.island.style === "black" || (Config.island.appearance === "dark" ? true
+    readonly property bool obsidian: Config.island.style === "obsidian"
+    readonly property bool dark: obsidian || Config.island.style === "black" || (Config.island.appearance === "dark" ? true
                                 : Config.island.appearance === "light" ? false : autoDark)
 
     // ═══════════════════════════ ACCENT ══════════════════════════

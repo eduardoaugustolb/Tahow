@@ -2,10 +2,12 @@ import QtQuick
 import "lib/material.js" as Material
 import QtQuick.Window
 import QtQuick.Effects
+import QtQuick.Shapes
 Item {
     id: root
     property var options: Config.island
-    readonly property bool glassEnabled: options.style !== "black"
+    readonly property bool obsidian: options.style === "obsidian"
+    readonly property bool glassEnabled: !obsidian && options.style !== "black"
     readonly property color accent: options === Config.island ? Theme.accent : Theme.materialAccent(options)
     readonly property real tintOpacity: Material.opacity(options.glassOpacity)
     property string compositorTarget: "quickshell:island"
@@ -54,9 +56,10 @@ Item {
         enabled: glass.visible && !root.sampledFrame
         function onFrameSwapped() { root.sampledFrame = true; }
     }
-    RectangularShadow { anchors.fill: parent; visible: root.shadow; radius: root.r; blur: root.shadowBlur; offset.y: root.shadowY; color: Theme.shadow }
+    RectangularShadow { anchors.fill: parent; visible: root.shadow; radius: root.r; blur: root.shadowBlur; offset.y: root.shadowY; color: root.obsidian ? "#690b2469" : Theme.shadow }
     Rectangle {
         anchors.fill: parent; radius: root.r
+        visible: !root.obsidian
         opacity: 1 - root.liquidMix
         gradient: Gradient {
             GradientStop { position: 0; color: root.refraction ? Theme.alpha(root.glassEnabled ? Theme.mix(root.tint, Qt.rgba(1,1,1,1), Theme.dark ? 0.09 : 0.38) : root.tint, root.glassEnabled ? Math.min(1, root.tintOpacity + 0.08) : 1) : Theme.alpha(Theme.mix(root.tint,Qt.rgba(1,1,1,1),Theme.dark ? 0.22 : 0.44),0.64) }
@@ -67,6 +70,41 @@ Item {
         border.color: Qt.rgba(1, 1, 1, Theme.dark ? 0.26 : 0.54)
     }
     Rectangle { anchors.fill: parent; anchors.margins: 1.5; radius: Math.max(0,root.r-1.5); color: "transparent"; visible: !root.refraction; border.width: 0.5; border.color: Qt.rgba(1,1,1,Theme.dark ? 0.08 : 0.34) }
+    Loader {
+        anchors.fill: parent
+        active: root.obsidian
+        sourceComponent: Rectangle {
+            radius: root.r
+            gradient: Gradient {
+                GradientStop { position: 0; color: "#eeeeef" }
+                GradientStop { position: 0.45; color: "#77787a" }
+                GradientStop { position: 0.76; color: "#494a4d" }
+                GradientStop { position: 1; color: "#87898d" }
+            }
+            Shape {
+                id: reflection
+                anchors.fill: parent
+                anchors.margins: 1
+                ShapePath {
+                    strokeWidth: -1
+                    fillGradient: LinearGradient {
+                        x1: 0; y1: 0
+                        x2: reflection.width; y2: reflection.height
+                        GradientStop { position: 0; color: "#38383a" }
+                        GradientStop { position: 0.15; color: "#080809" }
+                        GradientStop { position: 0.58; color: "#030304" }
+                        GradientStop { position: 0.77; color: "#131315" }
+                        GradientStop { position: 1; color: "#454547" }
+                    }
+                    PathRectangle {
+                        width: reflection.width
+                        height: reflection.height
+                        radius: Math.max(0, root.r - 1)
+                    }
+                }
+            }
+        }
+    }
     CompositorGlass {
         id: compositor
         anchors.fill: parent

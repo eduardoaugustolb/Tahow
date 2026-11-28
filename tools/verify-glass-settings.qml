@@ -112,6 +112,16 @@ ShellRoot {
                     root.check(Tahow.Config.input.thickness === 30
                         && Tahow.Config.input.appearance === Tahow.Config.general.appearance,
                         "Input panel did not restore General");
+                    controls.fixedScope = "island";
+                    const material = root.find(controls, "glass-material");
+                    const preview = root.find(controls, "glass-material-preview");
+                    Tahow.Config.set("island", "appearance", "light");
+                    material.activated(material.model.indexOf("obsidian"));
+                    root.check(Tahow.Config.island.style === "obsidian" && Tahow.Theme.dark
+                        && preview.obsidian && !preview.glassEnabled && !slider.enabled,
+                        "Obsidian must display the dark material without desktop optics");
+                    root.check(Tahow.Config.general.style === "glass" && Tahow.Config.palette.style === "glass",
+                        "Obsidian must stay scoped to the island");
                     console.log("GLASS_SETTINGS_OK");
                     Qt.quit();
                 }

@@ -17,10 +17,11 @@ Column {
     readonly property string scope: fixedScope || scopes[componentIndex]
     readonly property bool lockField: scope === "lockscreen"
     readonly property var options: scope === "general" ? Config.general : Config.effective(scope)
+    readonly property bool obsidian: options.style === "obsidian"
     readonly property bool prismatic: options.style === "prism"
-    readonly property bool dark: options.style === "black" || options.appearance === "dark" || (options.appearance !== "light" && Theme.autoDark)
+    readonly property bool dark: obsidian || options.style === "black" || options.appearance === "dark" || (options.appearance !== "light" && Theme.autoDark)
     readonly property color tint: options.style === "black" ? "#000000" : Theme.materialTint(options, dark)
-    readonly property bool opticalPreview: options.style !== "black" && (lockField || options.screenCapture)
+    readonly property bool opticalPreview: !obsidian && options.style !== "black" && (lockField || options.screenCapture)
     readonly property var glassKeys: ["style", "glassOpacity", "glassAccentTint", "glassRim", "rimStrength", "innerShadow", "frost", "screenCapture", "bezel", "thickness", "ior", "dispersion", "lockTint", "lockRim", "lockBezel", "lockThickness", "lockIor", "lockDispersion", "lockEnergy"]
     readonly property var presets: [
         {label: "Transparent glass", opacity: 0.15, lockTint: 0.035, accent: false},
@@ -108,10 +109,11 @@ Column {
         Rectangle {
             id: lens
             anchors.centerIn: parent; width: Math.min(parent.width - 24, 180)
-            height: root.scope === "palette" ? 80 : 38
-            radius: root.scope === "palette" ? 22 : height / 2
+            height: root.obsidian ? 98 : root.scope === "palette" ? 80 : 38
+            radius: root.obsidian ? 28 : root.scope === "palette" ? 22 : height / 2
             color: root.options.style === "black" ? "black" : "transparent"
             Glass {
+                objectName: "glass-material-preview"
                 anchors.fill: parent
                 visible: !root.lockField
                 options: root.options
@@ -139,6 +141,11 @@ Column {
                 innerShadow: Material.glassInnerShadow(1)
                 rim: root.options.lockRim
                 energy: root.options.lockEnergy
+            }
+            Widget {
+                visible: root.obsidian
+                anchors.fill: parent
+                anchors.margins: 16
             }
             Label { anchors.centerIn: parent; text: I18n.tr("Preview"); color: root.dark ? "white" : "#17171b"; font.pixelSize: 16; font.weight: Font.DemiBold }
         }
@@ -176,9 +183,11 @@ Column {
         width: parent.width; height: 40
         Label { anchors.verticalCenter: parent.verticalCenter; width: parent.width - 170; text: I18n.tr("Glass material"); color: root.ink; font.pixelSize: 13 }
         SettingsControls.Choice {
-            id: material; width: 170; height: 34; model: ["glass", "prism", "black"]
+            id: material; width: 170; height: 34
+            objectName: "glass-material"
+            model: root.scope === "island" ? ["glass", "prism", "black", "obsidian"] : ["glass", "prism", "black"]
             currentIndex: Math.max(0, model.indexOf(root.options.style))
-            itemLabel: value => I18n.tr(value)
+            itemLabel: value => I18n.tr(value === "obsidian" ? "Obsidian" : value)
             Accessible.name: I18n.tr("Glass material")
             onActivated: index => root.save("style", model[index])
         }
@@ -208,15 +217,16 @@ Column {
             width: parent.width
             from: 0; to: 100; stepSize: 1
             value: root.strength
-            enabled: root.options.style !== "black"
+            enabled: !root.obsidian && root.options.style !== "black"
             Accessible.name: I18n.tr("Liquid Glass strength")
             onMoved: root.setStrength(value)
 
         }
     }
-    ToggleRow { visible: !root.lockField; settingKey: "screenCapture"; label: "Refract desktop content" }
+    ToggleRow { visible: !root.lockField && !root.obsidian; settingKey: "screenCapture"; label: "Refract desktop content" }
     Label {
         width: parent.width; wrapMode: Text.WordWrap; color: root.secondary; font.pixelSize: 12
+        visible: !root.obsidian
         text: I18n.tr("Glass controls apply immediately.") + " " + I18n.tr(root.lockField ? "The lockscreen keeps separate field optics." : "The collapsed island uses simulated glass. Refraction appears when expanded.") + (!root.lockField && !root.options.screenCapture ? " " + I18n.tr("Refraction requires desktop capture.") : "")
     }
 }

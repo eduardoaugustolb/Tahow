@@ -90,7 +90,7 @@ PanelWindow {
         id: compositorProbe
         discoverWhileHidden: true
         prism: Config.island.style === "prism"
-        active: Config.island.screenCapture && Theme.glass
+        active: Config.island.screenCapture && Theme.glass && !Theme.obsidian
         onMaterialAvailableChanged: if (materialAvailable && !win.presentationReady) {
             backgroundCapture.captureSource = null;
             win.completePresentation();
@@ -129,7 +129,7 @@ PanelWindow {
     function prepareBackdrop() {
         if (presentationReady || acquiringBackdrop) return;
         if (compositorProbe.materialAvailable) { completePresentation(); return; }
-        if (!Config.island.screenCapture || !Theme.glass || !Host.desktopCaptureAllowed) { completePresentation(); return; }
+        if (!Config.island.screenCapture || !Theme.glass || Theme.obsidian || !Host.desktopCaptureAllowed) { completePresentation(); return; }
         if (!Host.desktopCaptureReady) return;
         acquiringBackdrop = true; Host.beginCapture();
         backgroundCapture.live = false;
