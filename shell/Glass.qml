@@ -75,12 +75,9 @@ Item {
         active: root.obsidian
         sourceComponent: Rectangle {
             radius: root.r
-            gradient: Gradient {
-                GradientStop { position: 0; color: "#eeeeef" }
-                GradientStop { position: 0.45; color: "#77787a" }
-                GradientStop { position: 0.76; color: "#494a4d" }
-                GradientStop { position: 1; color: "#87898d" }
-            }
+            color: "transparent"
+            border.width: 1
+            border.color: "#88e2e3ea"
             Shape {
                 id: reflection
                 anchors.fill: parent
@@ -90,11 +87,11 @@ Item {
                     fillGradient: LinearGradient {
                         x1: 0; y1: 0
                         x2: reflection.width; y2: reflection.height
-                        GradientStop { position: 0; color: "#38383a" }
-                        GradientStop { position: 0.15; color: "#080809" }
-                        GradientStop { position: 0.58; color: "#030304" }
-                        GradientStop { position: 0.77; color: "#131315" }
-                        GradientStop { position: 1; color: "#454547" }
+                        GradientStop { position: 0; color: "#985c6069" }
+                        GradientStop { position: 0.23; color: "#990f1117" }
+                        GradientStop { position: 0.55; color: "#99050609" }
+                        GradientStop { position: 0.78; color: "#99121724" }
+                        GradientStop { position: 1; color: "#a04c5262" }
                     }
                     PathRectangle {
                         width: reflection.width
