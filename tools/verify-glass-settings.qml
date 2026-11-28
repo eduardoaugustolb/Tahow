@@ -32,11 +32,14 @@ ShellRoot {
                     Tahow.DesktopTheme.wallpaper = Tahow.Config.general.wallpaperPath;
                     if (Tahow.Theme.desktopWallAccent === "") return;
                     root.check(settings.currentPage.page === 1
-                        && settings.visiblePages.map(entry => entry.page).join() === "7,8,4,0,6,1,2,24,3,11,12,10,9,23,5",
+                        && settings.visiblePages.map(entry => entry.page).join() === "0,4,6,1,2,24,3,11,12,10,23,5,7,8",
                         "Settings must provide direct sidebar links for all pages");
                     settings.page = 0;
-                    root.check(root.find(settings.contentItem, "glass-overview")?.active,
-                        "Appearance must show the General glass preview");
+                    const themeChoices = root.find(settings.contentItem, "shell-theme-choices");
+                    root.check(themeChoices?.selectedValue === "glass"
+                        && themeChoices.label("glass") === "Tahoe" && themeChoices.label("obsidian") === "Obsidian",
+                        "Appearance must show the two shell theme previews");
+                    root.check(root.find(settings.contentItem, "motion-previews") !== null, "Appearance must show motion previews");
                     const iconChoices = root.find(settings.contentItem, "choice-iconStyle");
                     root.check(iconChoices?.selectedValue === "default", "Missing icon style previews");
                     iconChoices.chosen("obsidian");
@@ -49,7 +52,7 @@ ShellRoot {
                     root.check(root.find(settings.contentItem, "spotlight-position-preview") !== null, "Missing Spotlight position preview");
                     settings.page = 1;
                     root.check(root.find(settings.contentItem, "activity-clock-previews") !== null
-                        && root.find(settings.contentItem, "motion-previews") !== null, "Missing Island previews");
+                        && root.find(settings.contentItem, "motion-previews") === null, "Island must show its own preview without duplicating Appearance");
                     settings.page = 4;
                     root.check(!settings.ryokuSession && !settings.keys.includes("reloadCoverFollowWallpaper"),
                         "Standalone settings must hide the Ryoku reload cover option");
@@ -57,6 +60,9 @@ ShellRoot {
                     settings.pageSearch = Tahow.I18n.tr("Spotlight");
                     root.check(settings.visiblePages.length === 1 && settings.visiblePages[0].page === 2,
                         "Searching for Spotlight must find its sidebar page");
+                    settings.pageSearch = "Obsidian";
+                    root.check(settings.visiblePages.length === 1 && settings.visiblePages[0].page === 0,
+                        "Searching for Obsidian must find Appearance");
                     settings.pageSearch = "";
                     Tahow.DesktopTheme.follow = false;
                     Tahow.DesktopTheme.named = {primary: "#007aff"};
@@ -128,7 +134,8 @@ ShellRoot {
                         && Tahow.Config.input.appearance === Tahow.Config.general.appearance,
                         "Input panel did not restore General");
                     controls.fixedScope = "island";
-                    const material = root.find(controls, "glass-material");
+                    settings.page = 0;
+                    const material = root.find(settings.contentItem, "shell-theme-choices");
                     const preview = root.find(controls, "glass-material-preview");
                     Tahow.Config.set("island", "appearance", "light");
                     material.chosen("obsidian");
@@ -137,8 +144,6 @@ ShellRoot {
                         "Obsidian must display the dark material without desktop optics");
                     root.check(Tahow.Config.general.style === "glass" && Tahow.Config.palette.style === "glass",
                         "Obsidian must stay scoped to the island");
-                    root.check(material.label("glass") === "Tahoe" && material.label("obsidian") === "Obsidian",
-                        "The Island style picker must name both styles");
                     material.chosen("glass");
                     root.check(Tahow.Config.island.style === "glass" && !Tahow.Theme.dark
                         && !preview.obsidian && preview.glassEnabled && slider.enabled,

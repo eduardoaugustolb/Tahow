@@ -28,7 +28,7 @@ QtObject {
         id: button
         readonly property Colors tones: Colors {}
         palette.buttonText: tones.windowText
-        font.family: "Inter"
+        font.family: Theme.font
         font.pixelSize: 12
         implicitHeight: 34
         leftPadding: 10
@@ -44,7 +44,7 @@ QtObject {
         readonly property Colors tones: Colors {}
         palette.highlight: tones.highlight
         palette.highlightedText: tones.highlightedText
-        font.family: "Inter"
+        font.family: Theme.font
         font.pixelSize: 12
         implicitHeight: 34
         leftPadding: 10
@@ -67,7 +67,7 @@ QtObject {
         palette.windowText: tones.windowText
         palette.highlight: tones.highlight
         palette.highlightedText: tones.highlightedText
-        font.family: "Inter"
+        font.family: Theme.font
         font.pixelSize: 12
         implicitHeight: 34
         leftPadding: 10
@@ -124,7 +124,7 @@ QtObject {
         palette.highlight: tones.highlight
         palette.buttonText: tones.windowText
         palette.windowText: tones.windowText
-        font.family: "Inter"
+        font.family: Theme.font
         font.pixelSize: 12
         spacing: 8
         padding: 0

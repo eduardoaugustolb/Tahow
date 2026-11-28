@@ -32,7 +32,7 @@ Scope {
         (preferences.appearance !== "light" && Theme.autoDark)
     readonly property color ink: dark ? Qt.rgba(1, 1, 1, 0.92) : Qt.rgba(0.12, 0.10, 0.09, 0.94)
     readonly property color tint: glass ? Theme.materialTint(Config.palette, dark) : (dark ? "#1a1c22" : "#f4f5f8")
-    readonly property string fontFamily: typeof island.font === "string" && island.font !== "auto" ? island.font : "sans-serif"
+    readonly property string fontFamily: typeof island.font === "string" && island.font !== "auto" ? island.font : Theme.font
     readonly property bool reduced: island.motion === "reduced"
     readonly property var builtinApps: [
         { id: "tahow-files", name: I18n.tr("Files"), icon: "folder", glyph: "folder", categories: ["Utility"], tahowApp: "files" },

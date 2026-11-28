@@ -7,12 +7,15 @@ import ".." as Tahow
 Column {
     id: root
     property bool keyboard: false
+    property bool showStatus: true
     readonly property bool available: !!Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE")
     property color ink: paletteProbe.palette.windowText
     spacing: 10
 
     Label {
         id: paletteProbe
+        visible: root.showStatus
+        font.family: Tahow.Theme.font
         width: parent.width
         color: root.ink
         wrapMode: Text.WordWrap
@@ -71,6 +74,7 @@ Column {
                 }
             }
             Label {
+                font.family: Tahow.Theme.font
                 width: parent.width - 155
                 anchors.verticalCenter: parent.verticalCenter
                 color: root.ink

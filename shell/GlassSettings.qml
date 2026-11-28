@@ -9,8 +9,7 @@ Column {
     required property color secondary
     required property color group
     required property color accent
-    spacing: compact ? 4 : 18
-    property bool compact: false
+    spacing: 18
     property int componentIndex: 0
     property string fixedScope: ""
     readonly property var scopes: ["general", "island", "palette", "lockscreen", "input"]
@@ -152,11 +151,10 @@ Column {
 
     MaterialSample {
         width: parent.width
-        height: root.compact ? 148 : 128
+        height: 128
         options: root.options
     }
     Row {
-        visible: !root.compact
         width: parent.width; height: 22
         Label { width: parent.width - reset.width; text: I18n.tr(root.scope === "general" ? "General glass settings" : "Component glass overrides"); color: root.ink; font.weight: Font.DemiBold; font.pixelSize: 14 }
         Button {
@@ -169,7 +167,7 @@ Column {
     }
     PreviewChoices {
         objectName: "glass-preset"
-        visible: !root.compact
+        visible: !root.obsidian
         width: parent.width
         title: I18n.tr("Glass preset") + (root.currentPreset < 0 ? " · " + I18n.tr("Custom") : "")
         values: root.presets.map(preset => preset.label)
@@ -184,11 +182,11 @@ Column {
     }
     PreviewChoices {
         objectName: "glass-material"
-        visible: !root.compact
+        visible: !root.obsidian
         width: parent.width
-        title: I18n.tr(root.scope === "island" ? "Island style" : "Glass material")
-        values: root.scope === "island" ? ["glass", "prism", "black", "obsidian"] : ["glass", "prism", "black"]
-        label: value => I18n.tr(value === "obsidian" ? "Obsidian" : root.scope === "island" && value === "glass" ? "Tahoe" : value)
+        title: I18n.tr("Glass material")
+        values: ["glass", "prism", "black"]
+        label: value => I18n.tr(value === "glass" ? "Liquid Glass" : value)
         selectedValue: root.options.style
         previewHeight: 46
         preview: MaterialSample {
@@ -210,10 +208,17 @@ Column {
             onToggled: root.save(toggleRow.settingKey, checked)
         }
     }
+    Label {
+        visible: root.obsidian
+        width: parent.width; color: root.secondary; wrapMode: Text.WordWrap
+        font.family: Theme.font; font.pixelSize: 13
+        text: I18n.tr("Choose Tahoe in Appearance to adjust this material.")
+    }
     Column {
+        visible: !root.obsidian
         width: parent.width; spacing: 6
         Label {
-            visible: !root.compact
+            font.family: Theme.font
             text: I18n.tr("Liquid Glass strength") + " · " + strengthSlider.value + "%"
             color: root.ink; font.pixelSize: 13
         }
@@ -229,10 +234,10 @@ Column {
 
         }
     }
-    ToggleRow { visible: !root.compact && !root.lockField && !root.obsidian; settingKey: "screenCapture"; label: "Refract desktop content" }
+    ToggleRow { visible: !root.lockField && !root.obsidian; settingKey: "screenCapture"; label: "Refract desktop content" }
     Label {
         width: parent.width; wrapMode: Text.WordWrap; color: root.secondary; font.pixelSize: 12
-        visible: !root.compact && !root.obsidian
+        visible: !root.obsidian
         text: I18n.tr("Glass controls apply immediately.") + " " + I18n.tr(root.lockField ? "The lockscreen keeps separate field optics." : "The collapsed island uses simulated glass. Refraction appears when expanded.") + (!root.lockField && !root.options.screenCapture ? " " + I18n.tr("Refraction requires desktop capture.") : "")
     }
 }

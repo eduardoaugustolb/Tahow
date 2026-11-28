@@ -153,10 +153,9 @@ The existing `tahoe-shell` installation IDs and IPC names are retained for compa
 
 Exporting retires the old `launchers/tahoe` listing while preserving its files for existing installation receipts. See the [Ryoku catalogue and configuration contract](integrations/ryoku/README.md) for the launcher settings declaration, the Glass configuration entry point, and compatibility with the Hub's filtered Subshells page.
 
-### Island styles
+### Shell themes
 
-Open **Settings → Island → Island style** or choose **Island** under **Glass**
-to switch styles.
+Open **Settings → Appearance → Shell theme** to switch themes.
 
 - **Tahoe** is the default Island layout with Liquid Glass.
 - **Obsidian** uses dark translucent surfaces, soft internal reflections, and a

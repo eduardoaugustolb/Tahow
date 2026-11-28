@@ -25,10 +25,9 @@ FloatingWindow {
     }
     property int page: 0
     readonly property var pages: [
-        {title:"Wi-Fi", icon:"wifi", page:7, tint:"#407da9", searchTerms:["Connectivity"]},
-        {title:"Bluetooth", icon:"bluetooth", page:8, tint:"#516fb2", searchTerms:["Connectivity"]},
+        {title:"Appearance", icon:"palette", page:0, tint:"#7162bf", keys:["iconStyle"],
+            searchTerms:["Icon style", "Theme", "Tahoe", "Obsidian", "Typeface"]},
         {title:"General", icon:"tune", page:4, tint:"#657185", searchTerms:["Language", "System"]},
-        {title:"Appearance", icon:"palette", page:0, tint:"#7162bf", keys:["iconStyle"], searchTerms:["Icon style"]},
         {title:"Glass", icon:"blur_on", page:6, tint:"#328e89"},
         {title:"Island", icon:"island", page:1, tint:"#5b76ad"},
         {title:"Spotlight", icon:"search", page:2, tint:"#788291"},
@@ -38,10 +37,11 @@ FloatingWindow {
             searchTerms:["Focus", "Do Not Disturb"],
             keys:["notifications","notifStyle","bannerTimeout","previews","groupByApp"]},
         {title:"Sound", icon:"volume_up", page:12, tint:"#b95e38", keys:["notifSound","soundFile"]},
-        {title:"Keyboard", icon:"keyboard", page:10, tint:"#667482", searchTerms:["Input & Shortcuts"]},
-        {title:"Mouse", icon:"mouse", page:9, tint:"#457f87"},
+        {title:"Keyboard and mouse", icon:"keyboard", page:10, tint:"#667482", searchTerms:["Keyboard", "Mouse"]},
         {title:"Input panel", icon:"input_panel", page:23, tint:"#7162bf"},
-        {title:"Shortcuts", icon:"bolt", page:5, tint:"#94642d"}
+        {title:"Shortcuts", icon:"bolt", page:5, tint:"#94642d"},
+        {title:"Wi-Fi", icon:"wifi", page:7, tint:"#407da9", searchTerms:["Connectivity"]},
+        {title:"Bluetooth", icon:"bluetooth", page:8, tint:"#516fb2", searchTerms:["Connectivity"]}
     ]
     property string pageSearch: ""
     readonly property var currentPage: pages.find(entry => entry.page === page)
@@ -68,6 +68,8 @@ FloatingWindow {
     readonly property var lockKeys: ["appearance","accentSource","customAccent","font","motion","fastDuration","mediumDuration","easing","use24h","lockFooterScale","lockRim","lockTint","lockThickness","lockIor","lockDispersion","lockEnergy","lockBezel","pamService"]
     readonly property var keys: page === 0 ? currentPage.keys.concat(visualKeys) : page === 1 ? islandKeys : page === 2 ? paletteKeys : page === 3 ? lockKeys : page === 4 ? ["language"].concat(Object.keys(Config.defaults).filter(k => !["loginFollowWallpaper", "desktopWallpaperPath", "desktopWallpaperMode"].includes(k) && (win.ryokuSession || k !== "reloadCoverFollowWallpaper") && k !== "language" && k !== "settingsAppearance" && visualKeys.indexOf(k) < 0 && islandKeys.indexOf(k) < 0 && paletteKeys.indexOf(k) < 0 && lockKeys.indexOf(k) < 0 && !categorizedKeys.includes(k))) : (currentPage?.keys || [])
     readonly property var choices: ({language:["auto","en-US","pt-BR"],style:["glass","prism","black"],iconStyle:["default","dark","clear","tinted","obsidian"],appearance:["auto","dark","light"],accentSource:["auto","wallpaper","ryoku","custom","matugen","wal","gtk"],motion:["gentle","balanced","bouncy","reduced"],settingsAppearance:["light","dark"],activityClock:["split","inline","hidden"],units:["metric","imperial"],notifStyle:["banner","island","corner"],previews:["always","never"],locationMode:["auto","manual","ip"]})
+    readonly property var preferenceRows: keys.filter(key => !["appearance", "customAccent", "accentSource"].includes(key)
+        && !glassSettings.glassKeys.includes(key) && (!visualChoices.includes(key) || (key === "motion" && page !== 0)))
     readonly property var visualChoices: ["iconStyle", "notifStyle", "activityClock", "motion", "palettePosition"]
     readonly property var sampleNotification: ({appName: "Tahow", summary: I18n.tr("Notifications"), body: I18n.tr("Preview"), actions: []})
     property var bindings: []
@@ -138,23 +140,20 @@ FloatingWindow {
         id: form
         required property string settingKey
         readonly property var current: Config.value(win.scope, settingKey)
-        readonly property var options: settingKey === "style" && win.scope === "island"
-            ? win.choices.style.concat("obsidian") : win.choices[settingKey] || []
+        readonly property var options: win.choices[settingKey] || []
         readonly property string caption: I18n.tr(settingKey === "useSystemFileManager"
-            ? "Use the system file manager" : settingKey === "style" && win.scope === "island"
-                ? "Island style" : win.labels[settingKey] || win.label(settingKey))
+            ? "Use the system file manager" : win.labels[settingKey] || win.label(settingKey))
         property bool grouped: false
         width: parent.width; height: 44; radius: grouped ? 0 : 10
         color: grouped ? "transparent" : win.group
-        Label { x: 14; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 220; text: form.caption; color: win.ink; font.family: "Inter"; font.pixelSize: 13; elide: Text.ElideRight }
+        Label { x: 14; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 220; text: form.caption; color: win.ink; font.family: Theme.font; font.pixelSize: 13; elide: Text.ElideRight }
         SettingsControls.Toggle { anchors.right: parent.right; anchors.rightMargin: 15; anchors.verticalCenter: parent.verticalCenter; visible: typeof form.current === "boolean"; enabled: form.settingKey !== "useSystemFileManager" || !Config.useThemedFiles; checked: enabled && form.current === true; Accessible.name: form.caption; onToggled: win.save(form.settingKey,checked) }
         SettingsControls.Choice {
             Accessible.name: form.caption
             itemLabel: value => {
                 if (form.settingKey === "language") return I18n.languageLabel(value, win.ryokuSession);
                 if (form.settingKey === "units") return value === "metric" ? "24 °C" : "75 °F";
-                if (form.settingKey === "style" && win.scope === "island" && value === "glass") return I18n.tr("Tahoe");
-                return I18n.tr(value === "obsidian" ? "Obsidian" : value);
+                return I18n.tr(value);
             }
             visible: form.options.length > 0
             anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter
@@ -328,7 +327,7 @@ FloatingWindow {
         Text {
             x: 44; y: 19; width: parent.width - x - 12
             text: I18n.tr("Tahow Preferences")
-            color: win.ink; font.family: "Inter"; font.pixelSize: 14; font.weight: Font.DemiBold
+            color: win.ink; font.family: Theme.font; font.pixelSize: 14; font.weight: Font.DemiBold
             elide: Text.ElideRight
         }
         SettingsControls.Button {
@@ -355,7 +354,7 @@ FloatingWindow {
         Rectangle { x: 12; y: 54; width: parent.width - 24; height: 30; radius: 15; color: win.group
             border.color: searchInput.activeFocus ? win.accent : win.divider
             Icon { x: 11; anchors.verticalCenter: parent.verticalCenter; text: "search"; size: 16; color: win.secondary }
-            TextInput { id: searchInput; x: 33; width: parent.width - 44; height: parent.height; verticalAlignment: TextInput.AlignVCenter; font.family: "Inter"; font.pixelSize: 13; color: win.ink; Accessible.name: I18n.tr("Search"); onTextChanged: win.pageSearch = text
+            TextInput { id: searchInput; x: 33; width: parent.width - 44; height: parent.height; verticalAlignment: TextInput.AlignVCenter; font.family: Theme.font; font.pixelSize: 13; color: win.ink; Accessible.name: I18n.tr("Search"); onTextChanged: win.pageSearch = text
                 onAccepted: if (win.visiblePages.length) win.page = win.visiblePages[0].page
                 Text { anchors.verticalCenter: parent.verticalCenter; visible: !parent.text; text: I18n.tr("Search"); color: win.secondary; font: parent.font }
             }
@@ -397,7 +396,7 @@ FloatingWindow {
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: parent.width - 28
-                                text: entry.text; font.family: "Inter"; font.pixelSize: 13
+                                text: entry.text; font.family: Theme.font; font.pixelSize: 13
                                 color: entry.highlighted ? colors.highlightedText : win.ink; elide: Text.ElideRight
                             }
                         }
@@ -412,13 +411,14 @@ FloatingWindow {
         Text {
             x: 22; y: 17
             text: I18n.tr(win.currentPage?.title || "Appearance")
-            color: win.ink; font.family: "Inter"; font.pixelSize: 15; font.weight: Font.DemiBold
+            color: win.ink; font.family: Theme.font; font.pixelSize: 15; font.weight: Font.DemiBold
         }
         Rectangle { x: 20; y: 48; width: parent.width - 40; height: 1; color: win.divider }
         readonly property int contentTop: 62
         Loader {
             x: 24; y: main.contentTop; width: parent.width - 48; height: parent.height - y - 24
             active: win.page === 7 || win.page === 8
+            visible: active
             sourceComponent: win.page === 7 ? wifiSettings : bluetoothSettings
         }
         Component { id: wifiSettings; WifiPage { embedded: true } }
@@ -434,9 +434,55 @@ FloatingWindow {
             }
             ScrollBar.vertical: SettingsControls.Bar {}
             Column { width: parent.width; spacing: 12
+                Loader {
+                    active: win.page === 0
+                    visible: active
+                    width: parent.width
+                    sourceComponent: Rectangle {
+                        implicitHeight: themeChoices.implicitHeight + 22
+                        radius: 12
+                        color: win.group
+                        PreviewChoices {
+                            id: themeChoices
+                            objectName: "shell-theme-choices"
+                            y: 11; width: parent.width
+                            title: I18n.tr("Shell theme")
+                            values: ["glass", "obsidian"]
+                            selectedValue: Theme.obsidian ? "obsidian" : "glass"
+                            label: value => I18n.tr(value === "obsidian" ? "Obsidian" : "Tahoe")
+                            previewHeight: 84
+                            onChosen: value => Config.set("island", "style", value)
+                            preview: Rectangle {
+                                id: themePreview
+                                readonly property bool obsidian: parent.option === "obsidian"
+                                color: obsidian ? "#10121c" : "#647d9c"
+                                radius: 7
+                                Glass {
+                                    anchors.centerIn: parent
+                                    width: parent.width * 0.66
+                                    height: themePreview.obsidian ? 62 : 34
+                                    radius: themePreview.obsidian ? 16 : height / 2
+                                    options: Object.assign({}, Config.island, {style: themePreview.obsidian ? "obsidian" : "glass"})
+                                    followShellStyle: false
+                                    tint: "#24394f"
+                                    shadow: false
+                                    useCompositor: false
+                                    texture: null
+                                    Column {
+                                        anchors.centerIn: parent
+                                        width: parent.width * 0.7
+                                        spacing: 5
+                                        Rectangle { width: parent.width; height: themePreview.obsidian ? 16 : 4; radius: height / 2; color: "#55f4f4f4" }
+                                        Rectangle { visible: themePreview.obsidian; width: parent.width; height: 12; radius: height / 2; color: "#33f4f4f4" }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
                 Column {
                     visible: win.page === 3; width: parent.width; spacing: 10
-                    Text { text: I18n.tr("Login wallpaper"); color: win.ink; font.pixelSize: 14; font.weight: Font.DemiBold }
+                    Text { font.family: Theme.font; text: I18n.tr("Login wallpaper"); color: win.ink; font.pixelSize: 14; font.weight: Font.DemiBold }
                     Row {
                         spacing: 12
                         SettingsControls.Button { text: I18n.tr("Upload login wallpaper"); enabled: !LoginWallpaper.busy; onClicked: loginWallpaperPicker.open() }
@@ -447,8 +493,8 @@ FloatingWindow {
                             onToggled: Config.set("general", "loginFollowWallpaper", checked)
                         }
                     }
-                    Text { width: parent.width; wrapMode: Text.WordWrap; color: win.secondary; font.pixelSize: 12; text: I18n.tr("Login wallpaper requires the Tahow login integration. Images are copied outside your home for boot access.") }
-                    Text { width: parent.width; wrapMode: Text.WordWrap; color: win.secondary; font.pixelSize: 12; text: I18n.tr(LoginWallpaper.status) }
+                    Text { font.family: Theme.font; width: parent.width; wrapMode: Text.WordWrap; color: win.secondary; font.pixelSize: 12; text: I18n.tr("Login wallpaper requires the Tahow login integration. Images are copied outside your home for boot access.") }
+                    Text { font.family: Theme.font; width: parent.width; wrapMode: Text.WordWrap; color: win.secondary; font.pixelSize: 12; text: I18n.tr(LoginWallpaper.status) }
                 }
                 Loader {
                     active: win.page === 24
@@ -463,8 +509,8 @@ FloatingWindow {
                     paper: win.paper; ink: win.ink; secondary: win.secondary; group: win.group; accent: win.accent
                 }
                 Rectangle {
-                    visible: win.page < 4 || win.inputPage; width: parent.width; height: glassOverview.active ? 285 : 94; radius: 12; color: win.group
-                    Text { x: 14; y: 15; text: I18n.tr("Appearance"); font.family: "Inter"; font.pixelSize: 13; color: win.ink }
+                    visible: win.page === 0 && !Theme.obsidian; width: parent.width; height: 94; radius: 12; color: win.group
+                    Text { x: 14; y: 15; text: I18n.tr("Appearance"); font.family: Theme.font; font.pixelSize: 13; color: win.ink }
                     Row { anchors.right: parent.right; anchors.rightMargin: 14; y: 12; spacing: 12
                         Repeater { model: ["light","dark","auto"]
                             Column { id: appearance; required property string modelData; spacing: 5
@@ -490,38 +536,21 @@ FloatingWindow {
                                         Rectangle { visible: appearance.modelData === "auto"; x: parent.width/2; width: parent.width/2; height: parent.height; color:"#131d47"; opacity:.7 }
                                     }
                                 }
-                                Text { anchors.horizontalCenter: parent.horizontalCenter; text: appearanceButton.text; font.family: "Inter"; font.pixelSize: 11; color: appearanceButton.selected ? win.ink : win.secondary }
+                                Text { anchors.horizontalCenter: parent.horizontalCenter; text: appearanceButton.text; font.family: Theme.font; font.pixelSize: 11; color: appearanceButton.selected ? win.ink : win.secondary }
                             }
                         }
                     }
-                    Rectangle {
-                        visible: glassOverview.active
-                        x: 14; y: 84; width: parent.width - 28; height: 1; color: win.divider
-                    }
-                    Text {
-                        visible: glassOverview.active
-                        x: 14; y: 100; width: parent.width - glassOverview.width - 42
-                        text: I18n.tr("Liquid Glass")
-                        font.family: "Inter"; font.pixelSize: 13; color: win.ink
-                        wrapMode: Text.WordWrap
-                    }
-                    Loader {
-                        id: glassOverview
-                        objectName: "glass-overview"
-                        active: win.page === 0
-                        anchors.right: parent.right; anchors.rightMargin: 14
-                        y: 96; width: Math.min(272, parent.width * 0.59)
-                        sourceComponent: GlassSettings {
-                            compact: true; fixedScope: "general"
-                            paper: win.paper; ink: win.ink; secondary: win.secondary
-                            group: win.group; accent: win.accent
-                        }
-                    }
                 }
-                Column { visible: win.page < 4 || win.inputPage; width: parent.width; spacing: 8
-                    Text { text: I18n.tr("Theme"); color: win.ink; font.family: "Inter"; font.pixelSize: 14; font.weight: Font.DemiBold; leftPadding: 14 }
+                Loader {
+                    width: parent.width
+                    active: win.page === 0
+                    visible: active
+                    sourceComponent: PreviewGroup { settingsWindow: win; objectName: "icon-style-previews"; settingKey: "iconStyle"; preview: iconStylePreview; previewHeight: 78; previewWidth: 112 }
+                }
+                Column { visible: win.page === 0 && !Theme.obsidian; width: parent.width; spacing: 8
+                    Text { text: I18n.tr("Accent color"); color: win.ink; font.family: Theme.font; font.pixelSize: 14; font.weight: Font.DemiBold; leftPadding: 14 }
                     Rectangle { width:parent.width;height:88;radius:12;color:win.group
-                        Text { x:14;y:17;text: I18n.tr("Color");color:win.ink;font.family:"Inter";font.pixelSize:13 }
+                        Text { x:14;y:17;text: I18n.tr("Color");color:win.ink;font.family: Theme.font;font.pixelSize:13 }
                         Row { anchors.right:parent.right;anchors.rightMargin:14;y:13;spacing:6
                             Repeater { model:["#008aff","#9a44af","#ef4fa8","#fa3d45","#ff9513","#ffcf1e","#33bd4b","#96969a"]
                                 SettingsControls.Button {
@@ -564,7 +593,7 @@ FloatingWindow {
                             }
                         }
                         Rectangle { x:14;y:49;width:parent.width-28;height:1;color:win.divider }
-                        Text { x:14;y:61;text: I18n.tr("Follow wallpaper colors");color:win.ink;font.family:"Inter";font.pixelSize:12 }
+                        Text { x:14;y:61;text: I18n.tr("Follow wallpaper colors");color:win.ink;font.family: Theme.font;font.pixelSize:12 }
                         SettingsControls.Toggle {
                             anchors.right: parent.right; anchors.rightMargin: 15; y: 56
                             checked: Config.value(win.scope, "accentSource") === "wallpaper"
@@ -573,12 +602,6 @@ FloatingWindow {
                             onToggled: win.save("accentSource", checked ? "wallpaper" : "custom")
                         }
                     }
-                }
-                Loader {
-                    width: parent.width
-                    active: win.page === 0
-                    visible: active
-                    sourceComponent: PreviewGroup { settingsWindow: win; objectName: "icon-style-previews"; settingKey: "iconStyle"; preview: iconStylePreview; previewHeight: 78; previewWidth: 112 }
                 }
                 Loader {
                     width: parent.width
@@ -594,7 +617,7 @@ FloatingWindow {
                 }
                 Loader {
                     width: parent.width
-                    active: win.keys.includes("motion")
+                    active: win.page === 0
                     visible: active
                     sourceComponent: PreviewGroup { settingsWindow: win; objectName: "motion-previews"; settingKey: "motion"; preview: motionPreview; previewHeight: 104; previewWidth: 310 }
                 }
@@ -608,7 +631,7 @@ FloatingWindow {
                     visible: win.page === 12; width: parent.width; height: 54; radius: 8; color: win.group
                     RowLayout {
                         anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14
-                        Label { text: I18n.tr("Volume"); color: win.ink }
+                        Label { font.family: Theme.font; text: I18n.tr("Volume"); color: win.ink }
                         SettingsControls.Range {
                             Layout.fillWidth: true
                             Accessible.name: I18n.tr("Volume")
@@ -625,14 +648,22 @@ FloatingWindow {
                     }
                 }
                 Loader {
-                    active: win.page === 9 || win.page === 10
+                    active: win.page === 10
                     visible: active; width: parent.width
-                    sourceComponent: Adapters.HyprlandInputSettings { keyboard: win.page === 10; ink: win.ink }
+                    sourceComponent: Column {
+                        spacing: 10
+                        Text { font.family: Theme.font; text: I18n.tr("Keyboard"); color: win.ink; font.pixelSize: 14; font.weight: Font.DemiBold }
+                        Adapters.HyprlandInputSettings { id: keyboard; width: parent.width; keyboard: true; ink: win.ink }
+                        Text { font.family: Theme.font; visible: keyboard.available; text: I18n.tr("Mouse"); color: win.ink; font.pixelSize: 14; font.weight: Font.DemiBold }
+                        Adapters.HyprlandInputSettings { visible: keyboard.available; width: parent.width; showStatus: false; ink: win.ink }
+                    }
                 }
-                Column { visible: win.page < 5 || win.keys.length > 0; width: parent.width; spacing: 4
+                Column { visible: win.preferenceRows.length > 0; width: parent.width; spacing: 4
                     Item { width:parent.width;height:28
-                        Text { text: I18n.tr(win.page===1?"Island & glass":win.page===2?"Palette & motion":win.page===3?"Lockscreen":win.page===11?"Notifications":win.page===12?"Notification sound":"Preferences");color:win.ink;font.family:"Inter";font.pixelSize:14;font.weight:Font.DemiBold;leftPadding:14 }
-                        Text { visible:win.scope!=="general";anchors.right:parent.right;anchors.rightMargin:14;text: I18n.tr("Use General");color:win.accent;font.family:"Inter";font.pixelSize:12;MouseArea{anchors.fill:parent;onClicked:Config.inherit(win.scope)} }
+                        Text { text: I18n.tr(win.page===1?"Island & glass":win.page===2?"Palette & motion":win.page===3?"Lockscreen":win.page===11?"Notifications":win.page===12?"Notification sound":"Preferences");color:win.ink;font.family: Theme.font;font.pixelSize:14;font.weight:Font.DemiBold;leftPadding:14 }
+                        Text { visible:win.scope!=="general";anchors.right:parent.right;anchors.rightMargin:14;text: I18n.tr("Use General");color:win.accent;font.family: Theme.font;font.pixelSize:12;MouseArea{anchors.fill:parent;onClicked: win.scope === "island" && Theme.obsidian
+                            ? Config.inheritKeys(win.scope, Object.keys(Config.island).filter(key => key !== "style"))
+                            : Config.inherit(win.scope)} }
                     }
                     Rectangle {
                         width: parent.width; height: preferenceRows.implicitHeight
@@ -641,8 +672,7 @@ FloatingWindow {
                             id: preferenceRows
                             width: parent.width
                             Repeater {
-                                model: win.keys.filter(key => !["appearance", "customAccent", "accentSource"].includes(key)
-                                    && !glassSettings.glassKeys.includes(key) && !win.visualChoices.includes(key))
+                                model: win.preferenceRows
                                 FormRow {
                                     required property string modelData
                                     required property int index
@@ -660,7 +690,7 @@ FloatingWindow {
                 }
                 Column {
                     visible: win.page === 11; width: parent.width; spacing: 4
-                    Text { text: I18n.tr("Focus"); color: win.ink; font.family: "Inter"; font.pixelSize: 14; font.weight: Font.DemiBold; leftPadding: 14; bottomPadding: 6 }
+                    Text { text: I18n.tr("Focus"); color: win.ink; font.family: Theme.font; font.pixelSize: 14; font.weight: Font.DemiBold; leftPadding: 14; bottomPadding: 6 }
                     FocusSettings { width: parent.width }
                     Repeater { model: win.focusKeys; FormRow { required property string modelData; settingKey: modelData } }
                 }
@@ -672,16 +702,16 @@ FloatingWindow {
                 }
                 Column { visible:win.page===5;width:parent.width;spacing:10
                     SettingsControls.Field { width: parent.width; placeholderText: I18n.tr("Find shortcuts"); onTextChanged: win.shortcutSearch = text }
-                    Text { visible: !win.bindings.length; text: I18n.tr("No system shortcuts available."); color: win.secondary }
+                    Text { font.family: Theme.font; visible: !win.bindings.length; text: I18n.tr("No system shortcuts available."); color: win.secondary }
                     Repeater { model:win.filteredBindings
                         Row { required property var modelData;width:parent.width;height:34
-                            Text { width:parent.width*.65;text: win.shortcutLabel(modelData.label);color:win.ink;font.family:"Inter";font.pixelSize:13;elide:Text.ElideRight }
-                            Text { text: I18n.tr(modelData.combo||modelData.chord||"Unassigned");color:win.secondary;font.family:"Inter";font.pixelSize:12 }
+                            Text { width:parent.width*.65;text: win.shortcutLabel(modelData.label);color:win.ink;font.family: Theme.font;font.pixelSize:13;elide:Text.ElideRight }
+                            Text { text: I18n.tr(modelData.combo||modelData.chord||"Unassigned");color:win.secondary;font.family: Theme.font;font.pixelSize:12 }
                         }
                     }
-                    Text { width:parent.width;wrapMode:Text.WrapAnywhere;color:win.secondary;font.family:"Inter";font.pixelSize:12;text: I18n.tr("Tahoe IPC\nqs -c shell ipc call tahoe launcher\nqs -c shell ipc call tahoe settings\nqs -c shell ipc call tahoeIsland toggle\nqs -c shell ipc call tahoeIsland center\nqs -c shell ipc call tahoeIsland playPause\nqs -c shell ipc call tahoeIsland next\nqs -c shell ipc call tahoeIsland previous\nqs -c shell ipc call tahoeIsland dnd\nqs -c shell ipc call tahoeIsland timer 300{ryokuCommands}\n\nPalette: arrows · Enter · Tab · Esc\nIsland: click · right-click · middle-click · scroll · 1–4 · Esc", {ryokuCommands: win.ryokuSession ? "\nryoku-shell lock\nryoku-shell suspend" : ""})}
+                    Text { width:parent.width;wrapMode:Text.WrapAnywhere;color:win.secondary;font.family: Theme.font;font.pixelSize:12;text: I18n.tr("Tahoe IPC\nqs -c shell ipc call tahoe launcher\nqs -c shell ipc call tahoe settings\nqs -c shell ipc call tahoeIsland toggle\nqs -c shell ipc call tahoeIsland center\nqs -c shell ipc call tahoeIsland playPause\nqs -c shell ipc call tahoeIsland next\nqs -c shell ipc call tahoeIsland previous\nqs -c shell ipc call tahoeIsland dnd\nqs -c shell ipc call tahoeIsland timer 300{ryokuCommands}\n\nPalette: arrows · Enter · Tab · Esc\nIsland: click · right-click · middle-click · scroll · 1–4 · Esc", {ryokuCommands: win.ryokuSession ? "\nryoku-shell lock\nryoku-shell suspend" : ""})}
                 }
-                Text { visible: win.page < 5 || win.inputPage; width:parent.width;wrapMode:Text.WordWrap;text: I18n.tr(win.scope==="general"?"Changes apply across Tahow.":"These preferences override General for this component.");color:win.secondary;font.family:"Inter";font.pixelSize:11;leftPadding:14;bottomPadding:14 }
+                Text { visible: win.preferenceRows.length > 0 || win.inputPage; width:parent.width;wrapMode:Text.WordWrap;text: I18n.tr(win.scope==="general"?"Changes apply across Tahow.":"These preferences override General for this component.");color:win.secondary;font.family: Theme.font;font.pixelSize:11;leftPadding:14;bottomPadding:14 }
             }
         }
     }

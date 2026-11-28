@@ -124,7 +124,7 @@ Rectangle {
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             text: I18n.tr(I18n.locale.toString(root.now, "ddd MMM d"))
-            color: "#c4efff"; font.family: "Inter"; font.weight: Font.DemiBold
+            color: "#c4efff"; font.family: Theme.font; font.weight: Font.DemiBold
             font.pixelSize: 27 * root.s
         }
         GlassClock {
@@ -148,7 +148,7 @@ Rectangle {
         Text {
             visible: root.live && root.live.batteryLevel >= 0
             text: I18n.tr(root.live ? (root.live.charging ? "ϟ  " : "") + root.live.batteryLevel + "%" : "")
-            color: "#e6f4fa"; font.family: "Inter"; font.pixelSize: 12 * root.s
+            color: "#e6f4fa"; font.family: Theme.font; font.pixelSize: 12 * root.s
         }
     }
     Column {
@@ -169,7 +169,7 @@ Rectangle {
                 anchors.centerIn: parent
                 visible: !avatar.visible
                 text: I18n.tr(root.displayName.slice(0, 1).toUpperCase())
-                font.family: "Inter"; font.pixelSize: 22 * root.s; font.weight: Font.Medium
+                font.family: Theme.font; font.pixelSize: 22 * root.s; font.weight: Font.Medium
                 color: "#275442"
             }
             Image {
@@ -184,7 +184,7 @@ Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
             text: I18n.tr(root.displayName)
             width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
-            color: "white"; font.family: "Inter"; font.pixelSize: 14 * root.s; font.weight: Font.DemiBold
+            color: "white"; font.family: Theme.font; font.pixelSize: 14 * root.s; font.weight: Font.DemiBold
             style: Text.Raised; styleColor: "#33000000"
         }
         Rectangle {
@@ -223,7 +223,7 @@ Rectangle {
                 id: password; anchors.fill: parent
                 anchors.leftMargin: 13 * root.s; anchors.rightMargin: 34 * root.s
                 verticalAlignment: TextInput.AlignVCenter
-                color: "white"; font.family: "Inter"; font.pixelSize: 13 * root.s
+                color: "white"; font.family: Theme.font; font.pixelSize: 13 * root.s
                 echoMode: TextInput.Password; passwordCharacter: "•"; selectByMouse: true
                 enabled: !root.submitting; focus: true
                 onTextChanged: if (text.length) root.expanded = true
@@ -233,7 +233,7 @@ Rectangle {
             Text {
                 anchors.left: parent.left; anchors.leftMargin: 13 * root.s; anchors.verticalCenter: parent.verticalCenter
                 visible: !password.text.length; text: I18n.tr("Password")
-                color: "#ddffffff"; font.family: "Inter"; font.pixelSize: 12 * root.s
+                color: "#ddffffff"; font.family: Theme.font; font.pixelSize: 12 * root.s
             }
             Text {
                 anchors.right: parent.right; anchors.rightMargin: 9 * root.s; anchors.verticalCenter: parent.verticalCenter
@@ -245,7 +245,7 @@ Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
             text: I18n.tr(root.errorMessage || (root.fingerprintReady ? I18n.tr("Touch sensor or enter password") : I18n.tr("Enter Password")))
             color: root.errorMessage ? "#ffd2cc" : "#e3f2f6"
-            font.family: "Inter"; font.pixelSize: 11 * root.s
+            font.family: Theme.font; font.pixelSize: 11 * root.s
         }
     }
     // Current qylock closes non-clockwork themes 100 ms after authentication.

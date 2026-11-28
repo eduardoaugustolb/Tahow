@@ -18,7 +18,7 @@ Column {
         width: parent.width - 24
         text: root.title
         color: tones.windowText
-        font.family: "Inter"
+        font.family: Theme.font
         font.pixelSize: 13
         wrapMode: Text.WordWrap
     }
