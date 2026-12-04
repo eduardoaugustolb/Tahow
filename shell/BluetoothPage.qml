@@ -30,10 +30,9 @@ Item {
                 visible: Hub.btAdapter !== null
                 checked: Hub.btOn
                 activeColor: Theme.ccTint(Theme.green)
-                onToggled: v => { Hub.setBt(v); if (v) scanLater.restart(); }
+                onToggled: v => Hub.setBt(v)
             }
         }
-        Timer { id: scanLater; interval: 1200; onTriggered: Hub.btScan(Hub.btMenuOpen) }
     }
 
     Rectangle {

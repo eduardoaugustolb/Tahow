@@ -382,9 +382,13 @@ Singleton {
     }
 
     // ═════════════════════════ BLUETOOTH ═════════════════════════
-    readonly property var btAdapter: Bluetooth.defaultAdapter
+    // Quickshell's BlueZ initialization can fail if the service starts after the shell.
+    property bool btInitialized: false
+    readonly property var btAdapter: btInitialized ? Bluetooth.defaultAdapter : null
+    readonly property var btDevices: btInitialized ? Bluetooth.devices.values : []
     readonly property bool btOn: btAdapter !== null && btAdapter.enabled
-    readonly property var btConnected: Bluetooth.devices.values.filter(d => d.connected)
+    readonly property var btConnected: btDevices.filter(d => d.connected)
+    onBtOnChanged: if (btOn && btMenuOpen) btScan(true)
     property var btSeen: new Map()
     function btIcon(icon) {
         const i = (icon || "").toLowerCase();
@@ -418,9 +422,9 @@ Singleton {
 
     // device lists for the Bluetooth menu
     function btNamed(d) { const n = d.name || d.deviceName || ""; return n !== "" && !/^([0-9a-f]{2}[-:]){5}[0-9a-f]{2}$/i.test(n); }
-    readonly property var btPaired: Bluetooth.devices.values.filter(d => d.paired || d.bonded)
+    readonly property var btPaired: btDevices.filter(d => d.paired || d.bonded)
         .sort((a, b) => (b.connected - a.connected) || String(a.name).localeCompare(String(b.name)))
-    readonly property var btOthers: Bluetooth.devices.values.filter(d => !d.paired && !d.bonded && btNamed(d))
+    readonly property var btOthers: btDevices.filter(d => !d.paired && !d.bonded && btNamed(d))
         .sort((a, b) => String(a.name).localeCompare(String(b.name)))
     readonly property bool btScanning: btAdapter !== null && btAdapter.discovering
     function btScan(on) { if (btAdapter && btAdapter.enabled) btAdapter.discovering = on; }
@@ -1083,6 +1087,14 @@ Singleton {
 
     // ═══════════════════ DEPENDENCY CHECK (Settings → About) ═════
     property var deps: ({})
+    onDepsChanged: if (deps["bluetooth.service"] === true) btInitialized = true
+    Timer {
+        interval: 2000
+        repeat: true
+        triggeredOnStart: true
+        running: !root.btInitialized
+        onTriggered: root.checkDeps()
+    }
     readonly property var depList: [
         { cmd: "nmcli", pkg: "networkmanager", what: "Wi-Fi toggle and network menu" },
         { cmd: "bluetoothctl", pkg: "bluez-utils", what: "Bluetooth (with the bluetooth service running)" },
