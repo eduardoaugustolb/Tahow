@@ -2002,7 +2002,7 @@ greeter_source() { # the MacGreeter folder: the installed copy, else one next to
 login_status() { # one line of JSON (the graphical installer reads it)
     local inst=false en=false prev="" syn=false
     [ -f "$GREETER_SYS/shell.qml" ] && [ -x /usr/local/bin/macshell-greeter ] && inst=true
-    systemctl is-enabled --quiet greetd.service 2>/dev/null && en=true
+    [ "$(basename "$(readlink -f /etc/systemd/system/display-manager.service 2>/dev/null)")" = greetd.service ] && en=true
     [ -f "$GREETER_VAR/previous-dm" ] && prev=$(head -n1 "$GREETER_VAR/previous-dm" 2>/dev/null)
     [ -f "$GREETER_VAR/users/$(id -un)/profile.json" ] && syn=true
     printf '{"installed":%s,"enabled":%s,"synced":%s,"previous":"%s"}\n' "$inst" "$en" "$syn" "$prev"
@@ -2015,7 +2015,7 @@ login_sync() {
     sh "$f"
 }
 
-login_setup() {
+login_setup() (
     step "Setting up the MacShell login screen"
     [ "$(id -u)" -ne 0 ] || die "run this as your normal user (it asks for sudo itself): the login screen shows YOUR wallpaper, name and picture"
     detect_pm
@@ -2027,8 +2027,8 @@ login_setup() {
     have qs || die "quickshell (qs) is not installed"
     have Hyprland || die "Hyprland is not installed"
     have jq || warn "jq is not installed: it will be installed with greetd"
-    TMP=$(mktemp -d "${TMPDIR:-/tmp}/macshell-login.XXXXXX") || die "cannot create a temporary folder"   # removed by cleanup (EXIT)
-    stage="$TMP"
+    stage=$(mktemp -d "${TMPDIR:-/tmp}/macshell-login.XXXXXX") || die "cannot create a temporary folder"
+    trap 'rm -rf -- "$stage"' EXIT
     mkdir -p "$stage/sys"
     # the login screen = your MacLock (the same LockScreen.qml, shaders, fonts) + the greeter's own files
     cp -a "$LOCK_DEST"/. "$stage/sys/"
@@ -2048,7 +2048,7 @@ login_setup() {
     ok "login screen installed: reboot to see it"
     say "  Preview it now:       MACGREETER_PREVIEW=1 qs -p $GREETER_SYS      (Ctrl+Shift+Q closes it)"
     say "  Undo it any time:     macshell-install --remove-login-screen"
-}
+)
 
 login_remove() {
     step "Removing the MacShell login screen"
@@ -2170,7 +2170,9 @@ echo
 printf '%sMacShell %s is installed%s.%s\n' "$G" "${RESOLVED_ID:0:12}" "${LOCK_ROOT:+ (with MacLock)}" "$N"
 say "  Start it:            sh $LINK_DIR/macshell-start      (or: qs -c $NAME)"
 [ -n "$LOCK_ROOT" ] && show_lock_hint
-if [ -f "$GREETER_SYS/shell.qml" ]; then
+if [ -n "$GREETER_ROOT" ] && [ "$ASSUME_YES" != 1 ] && [ -t 0 ] && have pacman; then
+    login_setup || die "MacShell was installed, but the login screen setup failed"
+elif [ -f "$GREETER_SYS/shell.qml" ]; then
     say "  Login screen:        run  macshell-install --login-screen  to bring it up to this version"
 elif [ -n "${GREETER_ROOT:-}" ]; then
     say "  Login screen:        macshell-install --login-screen   (use MacLock as your login screen)"

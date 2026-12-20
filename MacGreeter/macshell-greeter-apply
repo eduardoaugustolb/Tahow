@@ -62,6 +62,8 @@ TOML
         *) printf '%s\n' "$prev" > "$VAR/previous-dm"; say "  the display manager that was on ($prev) is remembered and can be restored" ;;
     esac
     systemctl enable --force greetd.service
+    [ "$(basename "$(readlink -f /etc/systemd/system/display-manager.service)")" = greetd.service ] ||
+        die "display-manager.service does not point to greetd"
     [ "$(systemctl get-default 2>/dev/null)" = graphical.target ] || systemctl set-default graphical.target
     say "  greetd is enabled: it starts the login screen at the next boot"
     ;;

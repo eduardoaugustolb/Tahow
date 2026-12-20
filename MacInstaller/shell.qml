@@ -136,7 +136,7 @@ Scope {
     property bool optRules: true
     property bool optAutostart: true
     property bool optLow: false
-    property bool optLogin: false                // also set up the login screen (greetd) after installing
+    property bool optLogin: true                // also set up the login screen (greetd) after installing
     property bool loginAfter: false              // set when the Install button was pressed with the login screen switched on
     property bool loginWait: false               // a terminal for the login screen setup was opened: keep checking its state
     property var login: ({ installed: false, enabled: false, synced: false, previous: "" })
@@ -309,7 +309,13 @@ Scope {
                 stateWatch.reload();
                 root.runQuietCheck();
                 if (k === "install" || k === "update") root.runPlan();
-                if (k === "install" && code === 0 && root.loginAfter) { root.loginAfter = false; root.setupLogin(); }
+                if (k === "install") {
+                    if (code === 0 && root.loginAfter) {
+                        root.notice = "Finish setting up the login screen in the terminal.";
+                        root.setupLogin();
+                    }
+                    root.loginAfter = false;
+                }
             }
         }
     }
