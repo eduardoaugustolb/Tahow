@@ -1663,6 +1663,17 @@ fix_modes() { # fix_modes <installed folder>
     return 0
 }
 
+install_fastfetch_config() {
+    local src="$1/fastfetch" dest="$CONFIG_HOME/fastfetch"
+    [ -f "$src/config.jsonc" ] && [ -f "$src/tahow.txt" ] || return 0
+    if [ -e "$dest/config.jsonc" ] || [ -L "$dest/config.jsonc" ]; then return 0; fi
+    if mkdir -p "$dest" && cp -n "$src/tahow.txt" "$dest/" && cp -n "$src/config.jsonc" "$dest/"; then
+        ok "Fastfetch config -> $dest"
+    else
+        warn "could not install the Fastfetch config in $dest"
+    fi
+}
+
 install_extras() {
     local root="$1" f n hroot
     # helper tree: scripts (Game Mode, video wallpapers, AirDrop, lock), session config, launchers, icons
@@ -2129,6 +2140,7 @@ if [ -n "$LOCK_ROOT" ]; then
 fi
 fix_modes "$DEST"
 install_extras "$SRC_ROOT"
+install_fastfetch_config "$SRC_ROOT"
 if [ -n "$GUI_ROOT" ]; then install_gui_files || true; fi
 build_shaders "$DEST"
 write_env_template
